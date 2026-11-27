@@ -167,7 +167,10 @@ class WeatherTests(Base):
 
     def test_offline(self):
         self.set_profile(city="Москва")
-        with mock.patch.object(weather, "GEO", "http://127.0.0.1:1/x"):
+        # Отключаем и запасной сервис: иначе тест «без интернета» на машине с доступом в сеть
+        # получает погоду с wttr.in и падает, хотя основная ветка отработала правильно.
+        with mock.patch.object(weather, "GEO", "http://127.0.0.1:1/x"), \
+             mock.patch.object(weather, "_fallback_report", return_value=None):
             self.assertIn("Проверьте интернет", self.say("погода"))
 
 

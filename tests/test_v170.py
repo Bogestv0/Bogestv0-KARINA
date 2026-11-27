@@ -189,14 +189,15 @@ def _wait(cond, t=3.0):
 
 def test_window_is_fixed_big_and_region_is_the_pill(win):
     f = win.fake
-    full = win._rect_for("full", None, 1.0, WORK)
-    assert tuple(f.rect) == win._win and win._win[2:] == (480, 330) and win._win[0] == full[0]        # окно под самую большую панель
+    game = win._rect_for("game", island.WIDTH_MAX, 1.0, WORK)
+    assert tuple(f.rect) == win._win and win._win[2:] == (island.WIDTH_MAX, 330) and win._win[0] == game[0]   # окно под самый широкий режим (игровая плашка)
     assert f.region is not None
     x, y, w, h, r = win._rect_cur                                  # а форма — маленькая плашка сверху по центру
     assert (w, h, y) == (150, 36, 6) and x == (1280 - 150) // 2
     lay = win.layout_info()
     assert lay["dock"] == "top" and lay["pinned"] is False and lay["mode"] == "mini"
-    assert lay["s"][2:] == [150, 36] and lay["f"] == [0, 0]
+    full = win._rect_for("full", None, 1.0, WORK)
+    assert lay["s"][2:] == [150, 36] and lay["f"] == [full[0] - win._win[0], full[1] - win._win[1]]
 
 
 def test_mode_change_animates_region_only_and_never_resizes_window(win):
@@ -234,7 +235,7 @@ def test_drag_to_left_edge_snaps_vertical_and_reports_layout(win):
     assert (win._dock, win._mon) == ("left", (0, 0)) and 0.0 < win._pos < 1.0
     x, y, w, h, _ = win._rect_cur
     assert x == 6 and (w, h) == island.VSIZES["mini"][:2]            # встала вертикально у левого края
-    assert win._win[2:] == (480, 330) and tuple(f.rect) == win._win
+    assert win._win[2:] == (island.WIDTH_MAX, 330) and tuple(f.rect) == win._win
     assert win.js[0].endswith("fly(true)") and win.js[-1].endswith("fly(false)")
     lay = json.loads(win.js[-2].split("layout(")[1].rstrip(")"))
     assert lay["dock"] == "left" and lay["s"][2:] == [36, 76]
