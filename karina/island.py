@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .config import ROOT
 from . import island_tools as tools
+from . import gamestats
 from . import screen_tools as st
 from . import shelf as shf
 from .halo import Halo
@@ -31,10 +32,10 @@ SNIP_TITLE = "Область экрана Карины"
 SNIP_TIMEOUT = 180       # если выбор области забыли закончить, окно закрывается само
 
 # режим -> (ширина, высота, радиус скругления) в логических пикселях
-SIZES = {"mini": (150, 36, 18), "info": (232, 36, 18), "music": (300, 36, 18), "wide": (290, 40, 20), "drop": (300, 96, 30), "full": (480, 330, 30)}
+SIZES = {"mini": (150, 36, 18), "info": (232, 36, 18), "music": (300, 36, 18), "game": (520, 44, 20), "wide": (290, 40, 20), "drop": (300, 96, 30), "full": (480, 330, 30)}
 # у левого и правого края плашка «стоит»: те же режимы, но вертикальные (высоту info/music задаёт содержимое). wide, drop и full остаются горизонтальными
 VSIZES = {"mini": (36, 76, 18), "info": (48, 120, 24), "music": (48, 112, 24)}
-WIDTH_MIN, WIDTH_MAX = 150, 420        # страница сама сообщает нужную ширину для режимов «info» и «music» (по содержимому)
+WIDTH_MIN, WIDTH_MAX = 150, 600        # страница сама сообщает нужную ширину для режимов «info», «music» и «game» (по содержимому)
 VEXT_MIN, VEXT_MAX = 64, 260           # то же для вертикальной плашки: высота
 RADIUS_MAX = 30
 TOP_MARGIN = 6          # отступ от края экрана
@@ -99,7 +100,7 @@ def mode_size(dock: str, mode: str, ext=None):
             h = max(VEXT_MIN, min(VEXT_MAX, float(ext)))
         return w, h, r
     w, h, r = SIZES[mode]
-    if mode in ("info", "music", "mini") and _num(ext):
+    if mode in ("info", "music", "mini", "game") and _num(ext):
         w = max(WIDTH_MIN, min(WIDTH_MAX, float(ext)))
     return w, h, r
 
@@ -579,6 +580,14 @@ class IslandApi:
         self._island.store.timer_stop()
         return True
 
+    # ---- игровой режим: нагрузка и температура----
+    def game_stats(self):
+        try:
+            return gamestats.snapshot(self._island.settings())
+        except Exception as e:
+            self._island.trace(f"Остров: статистика не получена: {e.__class__.__name__}: {e}")
+            return {"ok": False}
+
     # ---- погода ----
     def weather_get(self, city=""):
         typed = str(city or "").strip()
@@ -966,6 +975,7 @@ class Island:
             self._stop_tick = threading.Event()
             threading.Thread(target=self._tick, args=(self._stop_tick,), daemon=True, name="karina-island-tick").start()
             threading.Thread(target=self._guard, args=(w, self._stop_tick), daemon=True, name="karina-island-guard").start()
+            threading.Thread(target=self._stats_loop, args=(self._stop_tick,), daemon=True, name="karina-island-stats").start()
             self.clip.start()
             self._sync_media()
             self.notifier.start()
@@ -1302,6 +1312,23 @@ class Island:
                     self.push({"type": "toast", "text": r["what"], "kind": "reminder"})
             except Exception as e:
                 self.trace(f"Остров: ошибка таймера ({e})")
+
+    def _stats_loop(self, stop: threading.Event):
+        """Раз в секунду обновляем плитки системы, а при смене активного окна включаем/выключаем игровую плашку."""
+        was = None
+        while not stop.wait(1.0):
+            try:
+                s = gamestats.snapshot(self.settings())
+                self.push({"type": "stats", **{k: s.get(k) for k in ("cpu", "gpu", "ram", "cpu_t", "gpu_t")}})
+                if s.get("active") != was:
+                    was = s.get("active")
+                    self.push({"type": "game", "active": was, "name": s.get("name", ""),
+                               "fps": s.get("fps"), "cpu": s.get("cpu"), "ram": s.get("ram")})
+                elif was:
+                    self.push({"type": "game", "active": True, "fps": s.get("fps"),
+                               "cpu": s.get("cpu"), "ram": s.get("ram")})
+            except Exception as e:
+                self.trace(f"Остров: ошибка статистики ({e.__class__.__name__}: {e})")
 
     def _show_native(self, h: int = 0) -> bool:
         """Показывает остров средствами WinForms (Form.Show), а не голым ShowWindow. Окно создаётся спрятанным, и если показать его через
@@ -1711,7 +1738,7 @@ class Island:
         dock = dock or self._dock
         rects = []
         for m in SIZES:
-            ext = (VEXT_MAX if is_vert(dock, m) else WIDTH_MAX) if m in ("info", "music") else None
+            ext = (VEXT_MAX if is_vert(dock, m) else WIDTH_MAX) if m in ("info", "music", "game") else None
             rects.append(self._rect_for(m, ext, sc, work, dock, pos))
         return union_rect(rects)
 

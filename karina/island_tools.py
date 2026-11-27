@@ -22,6 +22,7 @@ HOLIDAY_MODES = ("dates", "always", "off")
 IDLE_KEYS = ("idle_time", "idle_battery", "idle_temp", "idle_music")       # что показывать на свёрнутой плашке
 DOCKS = ("top", "bottom", "left", "right")                                  # к какому краю экрана прилип остров
 ISLAND_DEFAULTS = {"character": "logo", "holiday": "dates", "snow": True, "notify": True, "city": "", "tools": [], "links": [],
+                    "game_stats": True, "game_apps": [],                         # игровая плашка и свои игры по имени процесса
                    "mixer_strip": "", "pinned": False, "placed": False, "dock": "top", "pos": 0.5, "mon": None,   # положение: край, место вдоль края (0..1), монитор; помним только если «закреплён»
                    **{k: True for k in IDLE_KEYS}}
 
@@ -47,6 +48,11 @@ def clean_settings(patch: dict, old: dict | None = None) -> dict:
             out[k] = bool(p[k])
     if "city" in p:
         out["city"] = str(p["city"] or "").strip()[:60]
+    if "game_stats" in p:
+        out["game_stats"] = bool(p["game_stats"])
+    if "game_apps" in p:
+        v = p["game_apps"]
+        out["game_apps"] = [str(x).strip().lower()[:60] for x in v[:24]] if isinstance(v, (list, tuple)) else []
     if "tools" in p:
         from .screen_tools import clean_custom                  # «Ещё»: свои инструменты (имя + команда)
         out["tools"] = clean_custom(p["tools"])
