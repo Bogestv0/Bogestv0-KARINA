@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """«Часы как ключ»: пока часы (или телефон) рядом, компьютер работает как обычно. Связь пропала дольше N секунд —
 Карина блокирует Windows и шлёт уведомление, которое через iPhone доходит до часов. Заряд часов показывается, если часы его отдают.
 
@@ -12,6 +13,21 @@
     через ntfy (приложение ntfy из App Store) или Telegram-бота; в Health нужно разрешить показ уведомлений этого приложения на часах.
   * Заряд: стандартная BLE-служба Battery (0x180F). Многие часы её не отдают, и пока они соединены с телефоном, второго соединения
     не принимают. Тогда в окне будет «нет данных» — это нормально.
+=======
+"""«Телефон как ключ»: пока телефон в домашней Wi-Fi сети, компьютер работает как обычно. Связь пропала дольше N секунд —
+Карина блокирует Windows и шлёт уведомление на телефон (push в ntfy или Telegram).
+
+Как это устроено
+  * Телефон выбирается по Bluetooth: вкладка «Телефон» показывает устройства, сопряжённые с Windows.
+    Само присутствие проверяется по Wi-Fi — ping по IP телефона в домашней сети (цель `ping`).
+    Дополнительно допустимы цели `ble` и `paired` (старый режим «часы как ключ»): хватает любой одной.
+  * Блокировка — только если ВСЕ цели точно «не рядом» дольше lock_after секунд. Ошибка опроса (нет bleak, Bluetooth выключен,
+    телефон в режиме сна не отвечает на ping) — это «не знаю», а не «ушёл»: по ошибке компьютер не блокируется.
+    Пока цель хотя бы раз не была увидена после включения, тоже не блокируем.
+  * Уведомление приходит на телефон: ntfy (приложение ntfy) или Telegram-бот. Если к телефону подключены часы,
+    уведомление можно вывести и на них — это настройка самого телефона/часов, Карина туда не лезет.
+  * Заряд: стандартная BLE-служба Battery (0x180F). Телефоны её обычно не отдают; тогда в окне будет «нет данных» — нормально.
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 
 Модуль не создаёт окон. Логика (Tracker, clean_settings, разбор целей) не зависит от Windows и проверяется тестами;
 Bluetooth и блокировка работают только на Windows."""
@@ -48,8 +64,14 @@ DEFAULTS = {
     "lock": True,                      # блокировать компьютер (False — только уведомлять)
     "lock_after": 30,                  # секунд без связи до блокировки (10–600)
     "rssi_min": 0,                     # слабее этого сигнала (дБм) считаем «ушёл»; 0 — не учитывать (иначе от −100 до −30)
+<<<<<<< HEAD
     "battery": True,                   # пробовать читать заряд часов
     "low_battery": 15,                 # предупреждать при таком заряде и ниже, % (0 — не предупреждать)
+=======
+    "battery": True,                   # пробовать читать заряд устройства (обычно доступен только у часов)
+    "low_battery": 15,                 # предупреждать при таком заряде и ниже, % (0 — не предупреждать)
+    "phone": {"id": "", "name": ""},   # телефон, выбранный по Bluetooth (только для отображения; присутствие смотрим по Wi-Fi)
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     "notify": {"kind": "none", "server": "https://ntfy.sh", "topic": "", "token": "", "chat_id": "",
                "on_lost": True, "on_back": True},
 }
@@ -81,6 +103,27 @@ def clean_target(t) -> dict | None:
     return {"kind": kind, "id": ident, "name": name} if ident else None
 
 
+<<<<<<< HEAD
+=======
+def clean_phone(patch, old=None) -> dict:
+    """Телефон, выбранный в Windows по Bluetooth: id и имя только для показа, presence по нему не проверяем."""
+    out = dict(DEFAULTS["phone"])
+    if isinstance(old, dict):
+        out["id"] = str(old.get("id") or "").strip()[:300]
+        out["name"] = " ".join(str(old.get("name") or "").split())[:60]
+    if isinstance(patch, dict):
+        if "id" in patch:
+            v = str(patch.get("id") or "").strip()
+            if not v:
+                out["id"] = ""
+            elif "\n" not in v and "\r" not in v:
+                out["id"] = v[:300]
+        if "name" in patch:
+            out["name"] = " ".join(str(patch.get("name") or "").split())[:60]
+    return out
+
+
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 def new_topic() -> str:
     """Длинная случайная тема ntfy: на ntfy.sh темы публичные, и кто угадает название, увидит чужие уведомления."""
     return "karina-" + secrets.token_urlsafe(14).replace("_", "x").replace("-", "y")
@@ -114,6 +157,10 @@ def clean_settings(patch: dict | None, old: dict | None = None) -> dict:
     """Проверяем значения: в config.json не должно попасть мусора."""
     out = {**DEFAULTS, **{k: v for k, v in (old or {}).items() if k in DEFAULTS}}
     out["notify"] = clean_notify(None, (old or {}).get("notify"))
+<<<<<<< HEAD
+=======
+    out["phone"] = clean_phone(None, (old or {}).get("phone"))
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     p = patch or {}
     for k in ("enabled", "lock", "battery"):
         if k in p:
@@ -140,6 +187,11 @@ def clean_settings(patch: dict | None, old: dict | None = None) -> dict:
         out["targets"] = ts[:MAX_TARGETS]
     if isinstance(p.get("notify"), dict):
         out["notify"] = clean_notify(p["notify"], out["notify"])
+<<<<<<< HEAD
+=======
+    if "phone" in p:
+        out["phone"] = clean_phone(p["phone"], out["phone"])
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     out["targets"] = [c for c in (clean_target(t) for t in out.get("targets") or []) if c][:MAX_TARGETS]
     return out
 
@@ -163,7 +215,11 @@ class Tracker:
         self.started: float | None = None
         self.last_feed: float | None = None
         self.absent_since: float | None = None
+<<<<<<< HEAD
         self.armed = False           # цель хотя бы раз была рядом: без этого блокировать нельзя (иначе «часов нет» заперло бы компьютер сразу)
+=======
+        self.armed = False           # цель хотя бы раз была рядом: без этого блокировать нельзя (иначе «телефона нет» заперло бы компьютер сразу)
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         self.fired = False           # «потеряна» уже сработало, ждём возвращения
         self.seen = False            # состояние «рядом» установлено
 
@@ -232,7 +288,11 @@ def match_ble(target: dict, devices: list[dict]) -> dict | None:
     return None
 
 
+<<<<<<< HEAD
 # ---------------------------------------------------------------- уведомление на телефон → часы
+=======
+# ---------------------------------------------------------------- уведомление на телефон
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 def send_push(conf: dict, title: str, text: str, timeout: float = 10.0) -> tuple[bool, str]:
     """ntfy или Telegram. (успех, текст ошибки). Сетевые сбои не бросают исключений."""
     n = clean_notify(conf)
@@ -408,7 +468,11 @@ class WatchLock:
             self._stop = threading.Event()
             self._thread = threading.Thread(target=self._run, args=(self._stop,), daemon=True, name="karina-watchlock")
             self._thread.start()
+<<<<<<< HEAD
             self.log(f"Часы: слежение включено ({len(c['targets'])} цел., блокировка через {c['lock_after']} с)")
+=======
+            self.log(f"Телефон: слежение включено ({len(c['targets'])} цел., блокировка через {c['lock_after']} с)")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 
     def _halt(self):
         self._stop.set()
@@ -427,7 +491,11 @@ class WatchLock:
                 self.tick()
             except Exception as e:            # слежение не должно падать целиком
                 self.error = f"{e.__class__.__name__}: {e}"
+<<<<<<< HEAD
                 self.log(f"Часы: ошибка опроса: {self.error}")
+=======
+                self.log(f"Телефон: ошибка опроса: {self.error}")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
             if stop.wait(POLL_EVERY):
                 break
 
@@ -493,18 +561,29 @@ class WatchLock:
     def _on_event(self, ev: str, c: dict):
         n = c["notify"]
         if ev == "lost":
+<<<<<<< HEAD
             self.last_event = "Связь потеряна — компьютер заблокирован" if c["lock"] else "Связь потеряна"
             self.log(f"Часы: {self.last_event}")
+=======
+            self.last_event = "Телефон не в сети — компьютер заблокирован" if c["lock"] else "Телефон не в сети"
+            self.log(f"Телефон: {self.last_event}")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
             if c["lock"]:
                 try:
                     self.lock_fn()
                 except Exception as e:
+<<<<<<< HEAD
                     self.log(f"Часы: не удалось заблокировать: {e}")
             self._toast(("🔒 " if c["lock"] else "⌚ ") + self.last_event)
+=======
+                    self.log(f"Телефон: не удалось заблокировать: {e}")
+            self._toast(("🔒 " if c["lock"] else "📱 ") + self.last_event)
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
             if self._cab():
                 self.cabinet.send("lost", force=True, locked=bool(c["lock"]))
             elif n["kind"] != "none" and n["on_lost"]:
                 self._push("Компьютер заблокирован" if c["lock"] else "Связь с компьютером потеряна",
+<<<<<<< HEAD
                            "Часы вышли из зоны связи: " + time.strftime("%H:%M:%S"))
         elif ev == "back":
             self.last_event = "Часы снова рядом"
@@ -514,12 +593,27 @@ class WatchLock:
                 self.cabinet.send("back", force=True)
             elif n["kind"] != "none" and n["on_back"]:
                 self._push("Часы снова рядом", "Компьютер ждёт: разблокируйте его.")
+=======
+                           "Телефон пропал из Wi-Fi: " + time.strftime("%H:%M:%S"))
+        elif ev == "back":
+            self.last_event = "Телефон снова в сети"
+            self.log(f"Телефон: {self.last_event}")
+            self._toast("📱 " + self.last_event)
+            if self._cab():
+                self.cabinet.send("back", force=True)
+            elif n["kind"] != "none" and n["on_back"]:
+                self._push("Телефон снова в сети", "Компьютер ждёт: разблокируйте его.")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 
     def _cab(self) -> bool:
         return bool(self.cabinet is not None and self.cabinet.linked)
 
     def cabinet_info(self):
+<<<<<<< HEAD
         """Состояние часов для пульса в кабинет (None, если слежение выключено)."""
+=======
+        """Состояние телефона для пульса в кабинет (None, если слежение выключено)."""
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         c = self.conf()
         if not c["enabled"] or not c["targets"]:
             return None
@@ -532,7 +626,11 @@ class WatchLock:
         def work():
             ok, err = self.push_fn(c["notify"], title, text)
             if not ok:
+<<<<<<< HEAD
                 self.log(f"Часы: уведомление не ушло: {err}")
+=======
+                self.log(f"Телефон: уведомление не ушло: {err}")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         threading.Thread(target=work, daemon=True, name="karina-watch-push").start()
 
     def _toast(self, text: str):
@@ -540,8 +638,13 @@ class WatchLock:
 
     def test_push(self) -> dict:
         if self._cab():
+<<<<<<< HEAD
             return {"ok": False, "error": "Карина подключена к кабинету: проверка уведомлений там, в разделе «Часы» (кнопка «Проверить»)."}
         ok, err = self.push_fn(self.conf()["notify"], "Карина", "Проверка: это уведомление должно появиться на часах.")
+=======
+            return {"ok": False, "error": "Карина подключена к кабинету: проверка уведомлений там, в разделе «Телефон» (кнопка «Проверить»)."}
+        ok, err = self.push_fn(self.conf()["notify"], "Карина", "Проверка: это уведомление должно появиться на телефоне.")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         return {"ok": ok, "error": err}
 
     # ---- заряд
@@ -569,11 +672,19 @@ class WatchLock:
         low = c["low_battery"]
         if low and pct <= low and not self.low_sent:
             self.low_sent = True
+<<<<<<< HEAD
             self._toast(f"⌚ Заряд часов {pct}%")
             if self._cab():
                 self.cabinet.send("low", force=True, pct=pct)
             elif c["notify"]["kind"] != "none":
                 self._push("Часы разряжаются", f"Заряд {pct}%")
+=======
+            self._toast(f"🔋 Заряд устройства {pct}%")
+            if self._cab():
+                self.cabinet.send("low", force=True, pct=pct)
+            elif c["notify"]["kind"] != "none":
+                self._push("Устройство разряжается", f"Заряд {pct}%")
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         elif low and pct > low + 5:
             self.low_sent = False
 

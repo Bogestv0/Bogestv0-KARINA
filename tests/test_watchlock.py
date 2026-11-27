@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 """«Часы как ключ»: проверка настроек, решения «блокировать или нет», поиска устройства и всего цикла на подменённом Bluetooth."""
+=======
+"""«Телефон как ключ»: проверка настроек, решения «блокировать или нет», поиска устройства и всего цикла на подменённом Bluetooth/Wi-Fi."""
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -44,6 +48,17 @@ def test_new_topic_is_long_and_valid():
     assert a != b and len(a) >= 20 and w.clean_notify({"topic": a})["topic"] == a
 
 
+<<<<<<< HEAD
+=======
+def test_phone_chosen_by_bluetooth_is_saved():
+    c = w.clean_settings({"phone": {"id": "BT-pair-id", "name": "  Мой   iPhone  "}})
+    assert c["phone"] == {"id": "BT-pair-id", "name": "Мой iPhone"}
+    c2 = w.clean_settings({"phone": {"name": "Другой"}}, c)
+    assert c2["phone"] == {"id": "BT-pair-id", "name": "Другой"}
+    assert w.clean_settings({"phone": {"id": "bad\nid"}}, c)["phone"]["id"] == "BT-pair-id"
+
+
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 # ---------------------------------------------------------------- когда блокировать
 def feed(tr, seq):
     """seq — список (время, present); возвращает [(время, событие)]."""
@@ -182,7 +197,11 @@ def test_full_cycle_return_notifies(monkeypatch):
     locks, pushes, events, svc = run_scenario(monkeypatch, lambda t: [] if 50 <= t < 120 else [watch])
     _join_pushes()
     assert locks == [1]
+<<<<<<< HEAD
     assert [p[0] for p in pushes] == ["Компьютер заблокирован", "Часы снова рядом"]
+=======
+    assert [p[0] for p in pushes] == ["Компьютер заблокирован", "Телефон снова в сети"]
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     assert [e for e in events if e["type"] == "watch"][-1]["state"] == "present"
 
 

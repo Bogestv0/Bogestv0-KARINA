@@ -287,7 +287,11 @@ class Api:
         self.island.push({"type": "settings", "settings": new})
         return {k: new.get(k) for k in self.WIDGET_KEYS}
 
+<<<<<<< HEAD
     # ---- вкладка «Часы»: часы как ключ от компьютера (karina/watchlock.py) ----
+=======
+    # ---- вкладка «Телефон»: телефон как ключ от компьютера (karina/watchlock.py) ----
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     def watch_get(self):
         from . import watchlock
         w = self.assistant.watch

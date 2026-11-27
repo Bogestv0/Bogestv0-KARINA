@@ -804,3 +804,7 @@ kbd{font:500 12px var(--f-mono);padding:4px 9px;border-radius:8px;background:var
 .wt-bat{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .wt-bat b{font:600 16px var(--f-display)}
 .wt-manual{margin-top:12px} .wt-manual summary{cursor:pointer;color:var(--accent);font-size:14px}
+<<<<<<< HEAD
+=======
+.wt-phone{margin-top:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface-2));border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line))}
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)

@@ -35,6 +35,22 @@ def test_apply_is_safe_without_window():
     assert not isl.running
 
 
+<<<<<<< HEAD
+=======
+def test_nudge_paint_resizes_and_restores_window(monkeypatch):
+    """Если WebView2 перестал рисовать, окно дёргается на 1 px и возвращается, а регион не меняется."""
+    isl = island.Island({}, None, lambda: None)
+    isl.window, isl._hwnd, isl._win = object(), 123, (10, 20, 600, 400)
+    calls = []
+    monkeypatch.setattr(island.user32, "SetWindowPos", lambda h, ins, x, y, w, hh, f: calls.append((h, x, y, w, hh, f)))
+    monkeypatch.setattr(island.time, "sleep", lambda _: None)
+    assert isl._nudge_paint()
+    assert [c[3:5] for c in calls] == [(601, 400), (600, 400), (600, 401), (600, 400)]
+    assert all(c[0] == 123 and (c[1], c[2]) == (10, 20) for c in calls)
+    assert not isl._busy                         # сторож снова работает после подталкивания
+
+
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 def test_api_state_and_modes():
     a = SimpleNamespace(state="idle", sleeping=False, listening=True, cfg={"name": "Карина"})
     isl = island.Island({}, SimpleNamespace(assistant=a), lambda: None)

@@ -1571,10 +1571,20 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   // сторожок отрисовки: если браузер перестал выдавать кадры (окно «чёрное»), просим Python перерисовать окно
   let lastFrame = performance.now();
   (function frame() { lastFrame = performance.now(); requestAnimationFrame(frame); })();
+<<<<<<< HEAD
   setInterval(() => {
     if (!api || !api.repaint) return;
     if (document.visibilityState === 'hidden' || performance.now() - lastFrame > 1500) api.repaint().catch(() => {});
   }, 2000);
+=======
+  const askRepaint = () => { if (api && api.repaint) api.repaint().catch(() => {}); };
+  setInterval(() => {
+    if (!api || !api.repaint) return;
+    if (document.visibilityState === 'hidden' || performance.now() - lastFrame > 1500) askRepaint();
+  }, 2000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastFrame = performance.now(); askRepaint(); } });
+  window.addEventListener('focus', () => { lastFrame = performance.now(); });
+>>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 
   // раскладку присылает Python; если она запоздала (окно ещё ставится), спрашиваем снова. Без Python (просто страница в браузере) показываем как есть
   const readyT = setInterval(async () => {
