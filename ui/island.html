@@ -350,6 +350,47 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 /* праздник */
 #snow{position:absolute;inset:0;pointer-events:none;z-index:7}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- игровой режим: плашка FPS / CPU / RAM поверх компактного острова ---------- */
+.gamepill{position:absolute;inset:0;z-index:8;display:none;align-items:center;gap:12px;padding:0 16px 0 12px;border-radius:var(--r);background:linear-gradient(180deg,#1d1f27,#16181e);box-shadow:0 12px 34px -14px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+#root.game-on .gamepill{display:flex}
+#root.game-on .compact{opacity:0;pointer-events:none}
+#root.game-on .hw{display:none}
+.gamepill .gch{width:44px;height:44px;border-radius:12px;flex:none;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c) 45%,transparent))}
+.gamepill .gmeta{display:flex;flex-direction:column;gap:3px;min-width:88px}
+.gamepill .gmeta .gl{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.gamepill .gmeta .gn{font-size:12px;color:var(--fg);font-weight:600;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.gamepill .dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.15)}
+.gamepill .fps{font:700 27px/1 'Onest',sans-serif;color:var(--c);font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:3px}
+.gamepill .fps small{font:600 10px 'Onest',sans-serif;color:var(--muted);letter-spacing:.07em}
+.gamepill .m{display:flex;flex-direction:column;gap:3px;min-width:66px}
+.gamepill .m b{font:600 14px/1 'Onest',sans-serif;font-variant-numeric:tabular-nums;color:var(--fg)}
+.gamepill .m span{font:500 10px 'Onest',sans-serif;color:var(--muted);letter-spacing:.06em}
+.gamepill .m i{display:block;height:3px;border-radius:2px;background:#34343d;overflow:hidden}
+.gamepill .m i::after{content:'';display:block;height:100%;border-radius:2px;background:var(--c);width:var(--w,0%)}
+.gamepill .sep{width:1px;height:34px;background:#2f3140;flex:none}
+.gamepill .spark{width:64px;height:30px;flex:none}
+.gamepill .spark polyline{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.gamepill .spark .base{stroke:#34343d;stroke-width:1;opacity:.6}
+
+/* ---------- система в раскрытой панели, под ярлыками ---------- */
+#p-home{gap:7px}
+.lnks{min-height:68px}
+.hw{display:flex;flex-direction:column;gap:0}
+.hwgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.hwc{background:var(--card);border-radius:11px;padding:3px 7px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.hwc span{font:600 9px 'Onest',sans-serif;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.hwc b{font:600 12.5px/1 'Onest',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hwc i{height:3px;border-radius:2px;background:#34343d;overflow:hidden}
+.hwc i::after{content:'';display:block;height:100%;border-radius:2px;background:var(--c);width:var(--w,0%)}
+
+/* ---------- музыка + время + погода в одной плашке, персонаж — первым ---------- */
+.m-music .info{display:flex;gap:10px}
+.m-music:not(.vert) .compact{gap:10px;padding-left:46px}
+.m-music .compact > .chr{display:none}
+.m-music .mico{position:static!important;width:0!important;height:0!important;background:none!important;overflow:visible!important}
+.m-music .mico svg,.m-music .mico::before,.m-music .mico::after{display:none!important}
+.m-music:not(.vert) .mico .mchr{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;z-index:6;display:block!important;flex:none}
 </style>
 </head>
 <body>
@@ -378,6 +419,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     </div>
     <div class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i></div>
   </div>
+
+  <div class="gamepill" id="gamepill">
+    <span class="gch chr sm" data-chr></span>
+    <div class="gmeta"><div class="gl"><i class="dot"></i> Игровой режим</div><div class="gn" id="gGame">Игра</div></div>
+    <div class="sep"></div>
+    <div class="fps"><span id="gFps">—</span><small>FPS</small></div>
+    <div class="sep"></div>
+    <div class="m"><b id="gCpu">—</b><span>CPU</span><i id="gCpuBar"></i></div>
+    <div class="m"><b id="gRam">—</b><span>RAM</span><i id="gRamBar"></i></div>
+    <svg class="spark" viewBox="0 0 80 30"><line class="base" x1="0" y1="25" x2="80" y2="25"/><polyline id="gSpark" points=""/></svg>
+  </div>
  </div>
 
   <div class="full">
@@ -403,6 +455,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="lnkhead"><h4 style="margin:0" id="lnkTitle">Ярлыки</h4></div>
       <div class="lnkmenu" id="lnkMenu"><button class="btn" id="lnkFile" type="button">Файл или программа</button><button class="btn" id="lnkFolder" type="button">Папка</button><button class="btn" id="lnkPaste" type="button" title="Ссылка или путь из буфера обмена">Вставить</button><input class="inp" id="lnkUrl" placeholder="или ссылка: https://…" spellcheck="false"><button class="btn" id="lnkClose" type="button" title="Закрыть">✕</button></div>
       <div class="lnks" id="lnks"></div>
+      <div class="hw" id="hwStats">
+        <div class="hwgrid">
+          <div class="hwc"><span>CPU</span><b id="hCpu">—</b><i id="hCpuBar"></i></div>
+          <div class="hwc"><span>GPU</span><b id="hGpu">—</b><i id="hGpuBar"></i></div>
+          <div class="hwc"><span>RAM</span><b id="hRam">—</b><i id="hRamBar"></i></div>
+          <div class="hwc"><span>CPU t°</span><b id="hCpuT">—</b><i id="hCpuTBar"></i></div>
+          <div class="hwc"><span>GPU t°</span><b id="hGpuT">—</b><i id="hGpuTBar"></i></div>
+        </div>
+      </div>
       <div class="acts" style="margin:0">
         <button class="btn p" id="bMic" type="button">Выключить микрофон</button>
         <button class="btn" id="bStop" type="button" hidden>Стоп</button>
@@ -557,6 +618,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   const st = { state: 'loading', sleeping: false, listening: true, detail: '', name: 'Карина', you: '', reply: '', err: '' };
   let set = { character: 'logo', holiday: 'dates', snow: true, notify: true, city: '', idle_time: true, idle_battery: true, idle_temp: true, idle_music: true, tools: [], links: [] };
   const info = { bat: null, temp: null, media: null, lastPlay: 0, tw: 0 };      // данные для свёрнутой плашки
+  const game = { on: false, name: '', fps: null, cpu: null, ram: null, hist: [] };   // игровой режим: FPS / CPU / RAM
   let dragging = false, full = false, mode = '', errUntil = 0, toastUntil = 0, toastText = '', note = null, level = 0, foldTimer = 0, tab = 'home';
   let dock = 'top', pinned = false, sideDock = false, animT = 0, grabbing = false;       // положение острова: край экрана и «закреплён ли»
 
@@ -621,6 +683,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   function wanted() {
     if (full) return 'full';
     if (dragging) return 'drop';
+    if (game.on) return 'game';
     if (Date.now() < toastUntil) return 'wide';
     const k = key();
     if (k === 'called' || k === 'thinking' || k === 'speaking' || k === 'loading' || k === 'confirm') return 'wide';
@@ -658,6 +721,37 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       $('mPlay').innerHTML = m.status === 'playing' ? ICON_PAUSE : ICON_PLAY;
     }
   }
+  // ---------- игровая плашка ----------
+  function paintGame() {
+    $('gGame').textContent = game.name || 'Игра';
+    $('gFps').textContent = game.fps == null ? '—' : Math.round(game.fps);
+    $('gCpu').textContent = game.cpu == null ? '—' : Math.round(game.cpu) + '%';
+    $('gRam').textContent = game.ram == null ? '—' : Math.round(game.ram) + '%';
+    $('gCpuBar').style.setProperty('--w', Math.min(100, game.cpu || 0) + '%');
+    $('gRamBar').style.setProperty('--w', Math.min(100, game.ram || 0) + '%');
+    const pts = game.hist;
+    if (pts.length > 1) $('gSpark').setAttribute('points', pts.map((v, i) => (i * 80 / (pts.length - 1)).toFixed(1) + ',' + (28 - Math.min(1, v / 165) * 25).toFixed(1)).join(' '));
+  }
+  function applyGame(s) {
+    const was = game.on;
+    game.on = !!s.active;
+    if (s.name) game.name = s.name;
+    if (s.fps != null) { game.fps = s.fps; game.hist.push(s.fps); if (game.hist.length > 18) game.hist.shift(); }
+    if (s.cpu != null) game.cpu = s.cpu;
+    if (s.ram != null) game.ram = s.ram;
+    paintGame();
+    if (was !== game.on) render();
+  }
+  function paintStats(s) {
+    const put = (id, val, unit, bar) => {
+      const el = $(id); if (!el || val == null) return;
+      el.textContent = Math.round(val) + unit;
+      if (bar) $(bar).style.setProperty('--w', Math.min(100, Math.max(0, val)) + '%');
+    };
+    put('hCpu', s.cpu, '%', 'hCpuBar'); put('hGpu', s.gpu, '%', 'hGpuBar'); put('hRam', s.ram, '%', 'hRamBar');
+    put('hCpuT', s.cpu_t, '°C', 'hCpuTBar'); put('hGpuT', s.gpu_t, '°C', 'hGpuTBar');
+    if (game.on) { if (s.fps != null) { game.fps = s.fps; game.hist.push(s.fps); if (game.hist.length > 18) game.hist.shift(); } if (s.cpu == null || s.ram == null) { game.cpu = s.cpu; game.ram = s.ram; } paintGame(); }
+  }
   // размер плашки по содержимому: сама плашка просит у окна ровно столько места, сколько нужно
   // (у бокового края плашка стоит, и «длинная сторона» — высота: тогда считаем её)
   const vertFor = m => sideDock && (m === 'mini' || m === 'info' || m === 'music');
@@ -671,7 +765,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     const w = el => el.getBoundingClientRect().width;
     const rw = rec.on ? w($('cRec')) + 9 : 0;
     if (m === 'info') return Math.ceil(7 + 12 + 24 + 9 + w($('cInfo')) + 2 + rw);
-    if (m === 'music') return Math.ceil(7 + 8 + w(document.querySelector('.mico')) + 10 + w($('mTitle')) + 10 + w(document.querySelector('.mbs')) + 2 + rw);
+    if (m === 'music') return Math.ceil(7 + 8 + w(document.querySelector('.mico')) + (sideDock ? 0 : 46) + 10 + w($('mTitle')) + 10 + w(document.querySelector('.mbs')) + 2 + rw);
+    if (m === 'game') return 520;
     return 0;
   }
 
@@ -708,7 +803,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     const m = wanted();
     paintIdle();
     const keep = ['ready', 'fly', 'anim', 'grow'].filter(c => root.classList.contains(c));
-    root.className = ['m-' + m, 's-' + k, ...keep, dragging && 'dragging', set.character === 'anime' && 'anime-on', musicPlaying() && 'playing', vertFor(m) && 'vert', pinned && 'pinned', 'dock-' + dock].filter(Boolean).join(' ');
+    root.className = ['m-' + m, 's-' + k, ...keep, dragging && 'dragging', game.on && 'game-on', set.character === 'anime' && 'anime-on', musicPlaying() && 'playing', vertFor(m) && 'vert', pinned && 'pinned', 'dock-' + dock].filter(Boolean).join(' ');
     $('lnkTitle').textContent = dragging ? 'Бросьте на «+» — будет ярлык, рядом — на полку' : 'Ярлыки';
     $('dropov').classList.toggle('home', tab === 'home');
     setMode(m, idleWidth(m));
@@ -718,7 +813,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   // Python анимирует форму окна, а в ответ говорит, где внутри окна стоит плашка в этом режиме
   async function setMode(m, w = 0) {
     if (m === mode && w === modeW) return;
-    const RANK = { mini: 0, info: 1, music: 2, wide: 3, drop: 4, full: 5 };
+    const RANK = { mini: 0, info: 1, music: 2, game: 3, wide: 4, drop: 5, full: 6 };
     const grow = (RANK[m] || 0) > (RANK[mode] || 0) || (m === mode && w > modeW);
     mode = m; modeW = w;
     if (grow) { root.classList.add('grow'); clearTimeout(growT); growT = setTimeout(() => root.classList.remove('grow'), 230); }     // плашка растёт: содержимое проявляется, когда форма до него дорастёт (раньше левый край, например персонаж, торчал обрезанным)
@@ -787,6 +882,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         if (ev.status === 'playing') { info.lastPlay = Date.now(); }
         else if (info.media) setTimeout(render, 30100);
         render();
+      } else if (ev.type === 'game') {
+        applyGame(ev);
+      } else if (ev.type === 'stats') {
+        paintStats(ev);
       } else if (ev.type === 'shelf') {
         setDrag(false, true);
         if (ev.error) toast(ev.error, 6000);
@@ -1467,6 +1566,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     loadBat(); loadTemp();
     const rs = await call('rec_status'); if (rs && rs.on) { rec.on = true; rec.t0 = rs.t0; paintRec(); render(); }
     const m = await call('media_get'); if (m && m.status !== 'none') { info.media = m; if (m.status === 'playing') info.lastPlay = Date.now(); render(); }
+    const gs = await call('game_stats'); if (gs && gs.ok) { applyGame(gs); paintStats(gs); }
   }
   // сторожок отрисовки: если браузер перестал выдавать кадры (окно «чёрное»), просим Python перерисовать окно
   let lastFrame = performance.now();
