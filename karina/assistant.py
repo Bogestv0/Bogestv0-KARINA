@@ -89,15 +89,9 @@ class Assistant:
             cfg.update({"tts": {"voice": "karina"}})     # единственный голос — Карина (Silero «Байя»); старые значения вроде silero_xenia приводим к нему
         self.stt, self.tts = STT(cfg), Speaker(cfg)
         self.mixer = MixerRemote(cfg)                       # «сделай тише музыку»: связь с Bogestv0 MIXER
-<<<<<<< HEAD
-        self.watch = WatchLock(cfg, emit, log=lambda m: trace(m))     # «часы как ключ»: ушли с часами — компьютер блокируется (karina/watchlock.py)
-        self.cabinet = CabinetClient(cfg, DATA, log=lambda m: trace(m), watch_info=self.watch.cabinet_info,
-                                     shared_dir=powersvc.shared_dir() if sys.platform == "win32" else None)     # события часов и пульс приложения в кабинет
-=======
         self.watch = WatchLock(cfg, emit, log=lambda m: trace(m))     # «телефон как ключ»: ушёл из Wi-Fi — компьютер блокируется (karina/watchlock.py)
         self.cabinet = CabinetClient(cfg, DATA, log=lambda m: trace(m), watch_info=self.watch.cabinet_info,
                                      shared_dir=powersvc.shared_dir() if sys.platform == "win32" else None)     # события телефона и пульс приложения в кабинет
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         self.watch.cabinet = self.cabinet
         self.vpn = VpnLink(cfg, log=lambda m: trace(m))     # «включи впн»: расширение Bogestv0 VPN подключается к нам
         self.tunnel = Tunnel(cfg, cfg.path.parent, log=lambda m: trace(m))     # свой VPN/прокси на sing-box: «включи впн», «включи прокси»

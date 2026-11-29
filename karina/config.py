@@ -47,22 +47,18 @@ DEFAULTS: dict = {
     # уведомления на острове (karina/notify.py): enabled — следить; mode — messengers | all; apps — свои слова из имени программы; show_text — показывать текст сообщения
     "notify": {"enabled": True, "mode": "messengers", "apps": [], "show_text": True},
     "island": {"character": "logo", "holiday": "dates", "snow": True, "city": ""},
-<<<<<<< HEAD
-    # «Часы как ключ» (karina/watchlock.py): enabled — следить; targets — устройства рядом (ble | paired | ping); lock_after — секунд без связи до блокировки;
-    # notify — куда слать уведомление на телефон, чтобы оно дошло до часов (ntfy | telegram). Все значения проверяет watchlock.clean_settings
-    # Кабинет (karina/cabinet.py): ключ устройства после привязки по коду из раздела «Часы» на cabinet.bogestv0.ru. Пустой token — не подключено.
-    "cabinet": {"url": "https://cabinet.bogestv0.ru", "token": "", "id": "", "name": ""},
-    "watch": {"enabled": False, "targets": [], "lock": True, "lock_after": 30, "rssi_min": 0, "battery": True, "low_battery": 15,
-=======
     # «Телефон как ключ» (karina/watchlock.py): enabled — следить; phone — телефон, выбранный по Bluetooth (только имя/id); targets — телефон в Wi-Fi (ping), для старого режима также ble | paired; lock_after — секунд без связи до блокировки;
     # notify — куда слать уведомление на телефон (ntfy | telegram). Все значения проверяет watchlock.clean_settings
     # Кабинет (karina/cabinet.py): ключ устройства после привязки по коду из раздела «Телефон» на cabinet.bogestv0.ru. Пустой token — не подключено.
     "cabinet": {"url": "https://cabinet.bogestv0.ru", "token": "", "id": "", "name": ""},
     "watch": {"enabled": False, "targets": [], "phone": {"id": "", "name": ""}, "lock": True, "lock_after": 30, "rssi_min": 0, "battery": True, "low_battery": 15,
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
               "notify": {"kind": "none", "server": "https://ntfy.sh", "topic": "", "token": "", "chat_id": "", "on_lost": True, "on_back": True}},
     "search_engine": "google",    # google | yandex
     "llm": {"enabled": False, "api_key": "", "model": "claude-haiku-5-5"},
+    # OpenCode: локальный сервер для кодинга. Эстафета: зрение → два кодера → судья → проверка.
+    "opencode": {"enabled": False, "model": "big-pickle", "permission": "ask", "url": "http://127.0.0.1:11434", "timeout": 120,
+                 "relay_analyzer": "nemotron-3.5-super-vl",
+                 "relay_coders": ["flint-40b", "mimo-v2.6-flash"], "relay_judge": "big-pickle"},
     # встроенные модели (llama.cpp): active — id выбранной модели; gpu: auto | cpu; ctx/threads: 0 = по умолчанию
     # поиск в интернете для чата: mode — auto (только по явной просьбе: «найди в интернете …», «загугли …») | always | off; confirm — переспрашивать «Искать? Да/нет» перед поиском; depth — quick | normal | deep | max
     "search": {"mode": "auto", "depth": "normal", "confirm": True},

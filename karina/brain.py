@@ -7,12 +7,12 @@
 Исключение — режим «авто»: там запасной вариант допустим, но в ответе всегда видно, кто отвечал."""
 from __future__ import annotations
 import re
-from . import claude as claudemod, cloud as cloudmod, net
+from . import claude as claudemod, cloud as cloudmod, net, opencode as opencodemod
 from .engine import EngineError
 from .textutil import norm
 
-MODES = ("local", "claude", "cloud", "auto")
-MODE_LABEL = {"local": "Локальная модель", "claude": "Claude", "cloud": "Облачные модели", "auto": "Авто"}
+MODES = ("local", "claude", "cloud", "auto", "opencode")
+MODE_LABEL = {"local": "Локальная модель", "claude": "Claude", "cloud": "Облачные модели", "auto": "Авто", "opencode": "OpenCode"}
 LOCAL_NAME = "Локальная модель"
 CLOUD_NAME = "Облако"
 
@@ -38,10 +38,12 @@ def is_complex(text: str, *, deep_search: bool = False, want_files: bool = False
 
 
 class Brain:
-    def __init__(self, cfg, engine, claude: claudemod.ClaudeClient | None = None, cloud: cloudmod.CloudPool | None = None):
+    def __init__(self, cfg, engine, claude: claudemod.ClaudeClient | None = None, cloud: cloudmod.CloudPool | None = None,
+                 opencode: opencodemod.OpenCodeClient | None = None):
         self.cfg, self.engine = cfg, engine
         self.claude = claude or claudemod.ClaudeClient(cfg)
         self.cloud = cloud or cloudmod.CloudPool(cfg)
+        self.opencode = opencode or opencodemod.OpenCodeClient(cfg)
 
     # ---------- настройки ----------
     @property
@@ -75,15 +77,19 @@ class Brain:
             return False, self.cloud.unavailable_reason()
         return True, ""
 
+    def opencode_status(self) -> tuple[bool, str]:
+        return self.opencode.available()
+
     def _status(self, name: str) -> tuple[bool, str]:
-        return {"local": self.local_status, "claude": self.claude_status, "cloud": self.cloud_status}[name]()
+        return {"local": self.local_status, "claude": self.claude_status, "cloud": self.cloud_status,
+                "opencode": self.opencode_status}[name]()
 
     def usable(self) -> bool:
         """Может ли чат ответить при текущем выборе (для «авто» — хотя бы одним из двух)."""
         m = self.mode
         if m == "local":
             return self.local_status()[0]
-        if m in ("claude", "cloud"):
+        if m in ("claude", "cloud", "opencode"):
             return self._status(m)[0]
         return any(self._status(n)[0] for n in ("local", "claude", "cloud"))
 
@@ -91,13 +97,14 @@ class Brain:
         m = self.mode
         if m == "local":
             return self.local_status()[1]
-        if m in ("claude", "cloud"):
+        if m in ("claude", "cloud", "opencode"):
             return self._status(m)[1]
         return self._nobody()
 
     # ---------- выбор ----------
     def _label(self, name: str) -> str:
-        return {"local": LOCAL_NAME, "claude": self.claude_label(), "cloud": CLOUD_NAME}[name]
+        return {"local": LOCAL_NAME, "claude": self.claude_label(), "cloud": CLOUD_NAME,
+                "opencode": "OpenCode · " + self.opencode.describe()["model_title"]}[name]
 
     def _nobody(self) -> str:
         """Никто не может ответить: причины по каждому (облако — только если оно настроено)."""
@@ -111,6 +118,9 @@ class Brain:
             return Choice("claude", self.claude, self.claude_label())
         if name == "cloud":
             return Choice("cloud", self.cloud, CLOUD_NAME)
+        if name == "opencode":
+            # имя «local» сохраняет обычные лимиты чата, но отвечает локальный сервер OpenCode
+            return Choice("local", self.opencode, self._label("opencode"))
         return Choice("local", self.engine, LOCAL_NAME)
 
     def choose(self, text: str, *, deep_search: bool = False, want_files: bool = False) -> Choice:
@@ -140,4 +150,5 @@ class Brain:
                 "claude_models": [{"id": k, "title": v} for k, v in claudemod.MODELS.items()],
                 "local": {"ok": lok, "reason": lwhy},
                 "claude": {"ok": cok, "reason": cwhy, "has_key": self.claude.has_key(), "label": self.claude_label()},
-                "cloud": {"ok": kok, "reason": kwhy, "count": len(self.cloud.configured()), "strategy": self.cloud.strategy}}
+                "cloud": {"ok": kok, "reason": kwhy, "count": len(self.cloud.configured()), "strategy": self.cloud.strategy},
+                "opencode": self.opencode.describe()}

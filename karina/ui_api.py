@@ -7,7 +7,7 @@ from .uploads import Uploads
 from .models import Cancelled
 from . import audio as audiomod
 from .audio import Listener
-from .config import DATA, DEFAULTS
+from .config import DATA, DEFAULTS, ROOT
 
 
 class Api:
@@ -287,11 +287,7 @@ class Api:
         self.island.push({"type": "settings", "settings": new})
         return {k: new.get(k) for k in self.WIDGET_KEYS}
 
-<<<<<<< HEAD
-    # ---- вкладка «Часы»: часы как ключ от компьютера (karina/watchlock.py) ----
-=======
     # ---- вкладка «Телефон»: телефон как ключ от компьютера (karina/watchlock.py) ----
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     def watch_get(self):
         from . import watchlock
         w = self.assistant.watch
@@ -845,6 +841,37 @@ class Api:
         threading.Thread(target=run, daemon=True, name="claude-test").start()
         return True
 
+    # ---- OpenCode: локальная модель для кодинга ----
+    def opencode_state(self):
+        return self.assistant.brain.describe()["opencode"]
+
+    def opencode_set(self, data: dict):
+        """Включение, выбор модели, разрешений и адреса локального сервера."""
+        if not isinstance(data, dict):
+            return self.opencode_state()
+        allowed = {k: data[k] for k in ("enabled", "model", "permission", "url", "timeout",
+                                        "relay_analyzer", "relay_coders", "relay_judge") if k in data}
+        st = self.assistant.brain.opencode.set(**allowed)
+        if allowed:
+            self.cfg.update({"brain": {"mode": "opencode" if st["enabled"] else "local"}})
+            self.sync.touch()
+        return st
+
+    def opencode_relay(self, prompt: str = "", image: str = "", code: str = ""):
+        """Эстафета моделей: зрение смотрит скриншот, кодеры правят, судья выбирает лучшего."""
+        try:
+            return self.assistant.brain.opencode.relay(prompt, image=image, code=code)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def opencode_test(self):
+        """Проверка локального сервера. Результат придёт событием opencode_test."""
+        def run():
+            r = self.assistant.brain.opencode.ping()
+            self.emit({"type": "opencode_test", **r})
+        threading.Thread(target=run, daemon=True, name="opencode-test").start()
+        return True
+
     # ---- бесплатные облачные модели ----
     def cloud_state(self):
         c = self.assistant.brain.cloud
@@ -1289,6 +1316,29 @@ class Api:
         try:
             self.assistant.coder.open_folder(project)
             return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def project_list(self):
+        try:
+            return {"ok": True, "projects": self.assistant.coder.list_projects()}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "projects": []}
+
+    def project_open_claude(self, project: str = "", fresh: bool = False):
+        """Открыть chat-claude-like.html — страницу кодирования; fresh=true — новый чат."""
+        try:
+            page = ROOT / "ui" / "chat-claude-like.html"
+            if not page.is_file():
+                return {"ok": False, "error": "Не найдена страница chat-claude-like.html."}
+            url = page.resolve().as_uri() + ("#new" if fresh else "")
+            w = self._win() if self._win else None
+            if w is not None and hasattr(w, "load_url"):
+                w.load_url(url)          # прямо в окне KARINA
+            else:
+                import webbrowser
+                webbrowser.open(url)     # запасной вариант — системный браузер
+            return {"ok": True, "path": str(page), "project": str(project or ""), "fresh": bool(fresh)}
         except Exception as e:
             return {"ok": False, "error": str(e)}
 

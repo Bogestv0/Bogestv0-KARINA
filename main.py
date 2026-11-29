@@ -271,12 +271,8 @@ def run_gui(cfg):
     # с подложкой под ним) из-за этого оставался чёрным. Отключаем эту проверку для всех окон приложения.
     try:
         import os
-<<<<<<< HEAD
-        _flags = "--disable-features=CalculateNativeWinOcclusion,WebContentsForceDark --disable-backgrounding-occluded-windows --disable-renderer-backgrounding"
-=======
         _flags = ("--disable-features=CalculateNativeWinOcclusion,WebContentsForceDark,IntensiveWakeUpThrottling "
                   "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling")
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         _cur = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
         if "CalculateNativeWinOcclusion" not in _cur:
             os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (_cur + " " + _flags).strip()

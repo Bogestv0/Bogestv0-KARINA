@@ -25,22 +25,20 @@
   <nav class="tabs" id="tabs" aria-label="Разделы">
     <button data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span></button>
     <button data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg><span>Чат</span></button>
+    <button data-tab="karina-kod"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l-6 7 6 7M16 5l6 7-6 7M14 3l-4 18"/></svg><span>Karina KOD</span></button>
     <button data-tab="commands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Команды</span></button>
     <button data-tab="models"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Модели</span></button>
     <button data-tab="cloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 .5 9.5z"/></svg><span>Облако</span></button>
     <button data-tab="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Программы</span></button>
     <button data-tab="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/></svg><span>Звук</span></button>
     <button data-tab="widget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg><span>Виджет</span></button>
-<<<<<<< HEAD
-    <button data-tab="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l1 4H7zM8 21h8l1-4H7zM7 7h10v10H7zM12 10v2.5l1.8 1"/></svg><span>Часы</span></button>
-=======
     <button data-tab="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 5h4M11 18h2"/></svg><span>Телефон</span></button>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
     <button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span></button>
     <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg><span>Настройки</span></button>
   </nav>
   <div class="side-foot">
     <span class="chip" id="chipNet"><i></i><span>…</span></span>
+    <span class="chip ok" id="chipOpenCode" hidden><i></i><span>OpenCode · локальный сервис</span></span>
     <button class="btn-upd" id="btnUpdate" title="Проверить обновления"><span id="updLabel">Проверить обновления</span><code id="updVer"></code></button>
   </div>
 </aside>
@@ -186,13 +184,30 @@
       <div class="chat-list" id="chList"></div>
     </aside>
     <div class="card chat-main" id="chMain">
+      <div class="chat-header">
+        <button class="tool chats-toggle" id="chatsToggle" type="button" title="Список чатов">☰</button>
+        <h2>Чат</h2>
+        <span class="pill web" id="webPill">🌐 Карина ищет в интернете</span>
+        <span class="pill oc" id="ocPill" hidden><span class="dot"></span>OpenCode · сессия активна</span>
+        <div class="relative" hidden>
+          <button class="model-btn" id="modelBtn" type="button"><span class="mico">B</span><span class="mname">Big Pickle</span><span class="free">FREE</span><span class="chev">▾</span></button>
+          <div class="menu model-menu" id="modelMenu">
+            <div class="mm-head"><b>Выбор модели</b><span class="cnt">11 FREE</span></div>
+            <input class="mm-search" id="modelSearch" placeholder="Найти модель…" aria-label="Поиск модели">
+            <div class="mm-list" id="modelList"></div>
+            <div class="mm-foot"><button class="btn" type="button" id="modelBack">Локальная / Claude / Облако</button><span class="grow"></span><button class="btn" type="button" id="ocTest">Проверить сервер</button><span id="ocTestMsg">бесплатно временно</span></div>
+          </div>
+        </div>
+        <span class="pill warn" id="permPill" hidden>⚙ <span class="lbl">Разрешения: спрашивать</span></span>
+        <span class="pill ok" style="margin-left:auto">● Бесплатно</span>
+      </div>
       <div class="dropzone" id="chDrop" hidden><div><b>Отпустите, чтобы приложить</b><span>файлы, папки или архивы (zip) — Карина их прочитает и разберёт</span></div></div>
       <div class="chat-msgs" id="chMsgs"></div>
       <div class="chat-step" id="chStep" hidden></div>
       <form class="chat-input" id="chForm">
         <div class="chat-attach" id="chAttach" hidden></div>
         <div class="composer">
-          <textarea id="chText" rows="1" placeholder="Напишите Карине…" aria-label="Сообщение"></textarea>
+          <textarea id="chText" rows="1" placeholder="Задайте вопрос — Карина найдёт ответ в интернете…" aria-label="Вопрос"></textarea>
           <div class="comp-bar">
             <button class="ico" type="button" id="chPick" title="Приложить файлы (можно и просто перетащить их в окно)">📎</button>
             <button class="ico" type="button" id="chPickDir" title="Приложить папку целиком (можно и просто перетащить)">📂</button>
@@ -202,6 +217,7 @@
             <button class="tool switch" type="button" id="chCode" role="switch" aria-checked="true" title="Кодер включён: приложите файлы, папку или архив (или просто опишите программу) — я сама прочитаю, напишу код, проверю запуском и отдам готовые файлы. Выключите, если нужен только обычный разговор.">💻 Код<i></i></button>
             <button class="tool switch" type="button" id="chRun" role="switch" aria-checked="true" title="Запускать написанный код для проверки (python, pytest, node). Это не песочница: программа выполняется с вашими правами; сеть, подпроцессы и удаление файлов в коде запрещены.">▶ Проверка запуском<i></i></button>
             <button class="tool" type="button" id="chFolder" title="Открыть папку «Документы\Карина», куда сохраняются созданные файлы">📁 Файлы</button>
+            <button class="tool" type="button" id="chPerm" hidden title="Разрешения OpenCode: спрашивать перед каждым действием / всегда разрешать / не спрашивать">⚙ <span class="lbl">Разрешения: ask</span></button>
             <span class="grow"></span>
             <button class="send" type="submit" id="chSend" title="Отправить (Enter)" aria-label="Отправить">➤</button>
             <button class="send stop" type="button" id="chStop" hidden title="Остановить" aria-label="Остановить">■</button>
@@ -222,6 +238,17 @@
       <div class="pn-tabs" id="pnTabs"></div>
       <div class="pn-body" id="pnBody"></div>
     </aside>
+  </div>
+</section>
+
+<!-- ============ KARINA KOD ============ -->
+<section id="tab-karina-kod" class="tab">
+  <header class="page-head"><div class="eyebrow">Karina KOD</div><h1>Проекты, которые кодировала Карина</h1><p class="muted">Папки с готовыми проектами лежат в «Документы\Карина\Проекты».</p>
+    <button class="btn primary" id="kkNewChat" type="button">＋ Создать чат</button>
+  </header>
+  <div class="card">
+    <div class="eyebrow">Список проектов</div>
+    <div class="list" id="kkList"><div class="muted small">Загружаю…</div></div>
   </div>
 </section>
 
@@ -446,37 +473,23 @@
   </div>
 </section>
 
-<<<<<<< HEAD
-<!-- ============ ЧАСЫ ============ -->
-<section id="tab-watch" class="tab">
-  <header class="page-head"><div class="eyebrow">Часы</div><h1>Часы как ключ от компьютера</h1><p class="muted">Пока часы (или телефон) рядом, компьютер работает как обычно. Связь пропала — Карина блокирует Windows и шлёт уведомление на часы.</p></header>
-=======
 <!-- ============ ТЕЛЕФОН ============ -->
 <section id="tab-watch" class="tab">
   <header class="page-head"><div class="eyebrow">Телефон</div><h1>Телефон как ключ от компьютера</h1><p class="muted">Выберите телефон по Bluetooth, а присутствие проверяйте по Wi‑Fi. Пока телефон в сети, компьютер работает как обычно. Связь пропала — Карина блокирует Windows и шлёт уведомление на телефон.</p></header>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
   <div class="settings">
     <div class="card wt-status" id="wtCard">
       <div class="eyebrow">Сейчас</div>
       <div class="wt-big"><span class="wt-dot" id="wtDot"></span><b id="wtState">Выключено</b></div>
       <p class="muted small" id="wtSub" style="margin:2px 0 10px"></p>
       <div class="wt-list" id="wtReadings"></div>
-<<<<<<< HEAD
-      <div class="wt-bat" id="wtBat" hidden><span>Заряд часов</span><b id="wtBatV"></b><button class="btn" type="button" id="wtBatBtn">Прочитать заряд</button></div>
-=======
       <div class="wt-bat" id="wtBat" hidden><span>Заряд телефона</span><b id="wtBatV"></b><button class="btn" type="button" id="wtBatBtn">Прочитать заряд</button></div>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
       <div class="note warn" id="wtErr" hidden></div>
       <p class="muted small" id="wtLast" style="margin:10px 0 0"></p>
     </div>
 
     <div class="card" id="cabCard">
       <div class="eyebrow">Кабинет</div>
-<<<<<<< HEAD
-      <p class="muted small">Подключите Карину к кабинету bogestv0.ru: там видно, где сейчас компьютер и часы, и приходят уведомления на телефон (push и Telegram). Код создаётся в кабинете, раздел «Часы». Пароль Карине не нужен.</p>
-=======
       <p class="muted small">Подключите Карину к кабинету bogestv0.ru: там видно, где сейчас компьютер и телефон, и приходят уведомления на телефон (push и Telegram). Код создаётся в кабинете, раздел «Телефон». Пароль Карине не нужен.</p>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
       <div id="cabOff">
         <div class="form">
           <label>Код из кабинета<input type="text" id="cabCode" maxlength="14" placeholder="KR-XXXX-XXXX" autocomplete="off" spellcheck="false" style="font-family:var(--f-mono);letter-spacing:.08em;text-transform:uppercase"></label>
@@ -496,22 +509,6 @@
       <div class="form-actions" style="margin-top:8px"><span class="msg" id="pwrMsg"></span></div>
     </div>
 
-<<<<<<< HEAD
-    <div class="card">
-      <div class="eyebrow">Что считать «рядом»</div>
-      <p class="muted small">Достаточно, чтобы рядом была любая одна из целей. Нажмите «Найти устройства»: рядом положите часы и телефон, и сразу будет видно, что из них Windows вообще видит.</p>
-      <div class="wt-list" id="wtTargets"></div>
-      <div class="form-actions" style="margin-top:10px">
-        <button class="btn primary" type="button" id="wtScan">Найти устройства</button>
-        <span class="msg" id="wtScanMsg"></span>
-      </div>
-      <div class="wt-list" id="wtFound" style="margin-top:10px"></div>
-      <details class="wt-manual"><summary>Добавить вручную</summary>
-        <div class="form" style="margin-top:8px">
-          <label>Тип<select id="wtKind"><option value="ble">Bluetooth-реклама (адрес или часть имени)</option><option value="paired">Сопряжённое устройство Windows (id)</option><option value="ping">Ping по IP (телефон в Wi-Fi)</option></select></label>
-          <label>Адрес, имя или IP<input type="text" id="wtId" maxlength="300" placeholder="например AA:BB:CC:DD:EE:FF или honor"></label>
-          <label>Как назвать<input type="text" id="wtName" maxlength="60" placeholder="Мои часы"></label>
-=======
     <div class="card" id="wtPhoneCard">
       <div class="eyebrow">Телефон: Bluetooth + Wi‑Fi</div>
       <p class="muted small">Сначала выберите телефон из сопряжённых по Bluetooth, затем укажите его IP в домашней Wi‑Fi. Карина проверяет присутствие по Wi‑Fi (ping), а Bluetooth нужен только для выбора устройства.</p>
@@ -532,7 +529,6 @@
         <div class="form" style="margin-top:8px">
           <label>IP или имя устройства<input type="text" id="wtId" maxlength="62" placeholder="192.168.1.25" autocomplete="off" spellcheck="false"></label>
           <label>Как назвать<input type="text" id="wtName" maxlength="60" placeholder="Мой телефон"></label>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
           <div class="form-actions"><button class="btn" type="button" id="wtAdd">Добавить</button></div>
         </div>
       </details>
@@ -541,35 +537,20 @@
     <div class="card">
       <div class="eyebrow">Блокировка</div>
       <div class="form">
-<<<<<<< HEAD
-        <label class="switch"><input type="checkbox" id="wtEnabled"><span class="sw"></span><span>Следить за часами</span></label>
-        <label class="switch"><input type="checkbox" id="wtLock"><span class="sw"></span><span>Блокировать компьютер (если выключить, будет только уведомление)</span></label>
-        <label>Блокировать через <output id="wtAfterV"></output><input type="range" id="wtAfter" min="10" max="300" step="5" value="30"></label>
-        <label class="switch"><input type="checkbox" id="wtRssiOn"><span class="sw"></span><span>Считать «ушёл» и по слабому сигналу, а не только при пропаже</span></label>
-        <label id="wtRssiRow" hidden>Порог сигнала <output id="wtRssiV"></output><input type="range" id="wtRssi" min="-100" max="-40" step="1" value="-85"></label>
-        <label class="switch"><input type="checkbox" id="wtBattOn"><span class="sw"></span><span>Пробовать читать заряд часов</span></label>
-=======
         <label class="switch"><input type="checkbox" id="wtEnabled"><span class="sw"></span><span>Следить за телефоном</span></label>
         <label class="switch"><input type="checkbox" id="wtLock"><span class="sw"></span><span>Блокировать компьютер (если выключить, будет только уведомление)</span></label>
         <label>Блокировать через <output id="wtAfterV"></output><input type="range" id="wtAfter" min="10" max="300" step="5" value="30"></label>
         <label class="switch" hidden><input type="checkbox" id="wtRssiOn"><span class="sw"></span><span>Считать «ушёл» и по слабому сигналу Bluetooth</span></label>
         <label id="wtRssiRow" hidden>Порог сигнала <output id="wtRssiV"></output><input type="range" id="wtRssi" min="-100" max="-40" step="1" value="-85"></label>
         <label class="switch" hidden><input type="checkbox" id="wtBattOn"><span class="sw"></span><span>Пробовать читать заряд по Bluetooth</span></label>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         <label>Предупредить о заряде ниже, % (0 — не предупреждать)<input type="number" id="wtLow" min="0" max="50"></label>
       </div>
     </div>
 
     <div class="card">
-<<<<<<< HEAD
-      <div class="eyebrow">Уведомление на часы</div>
-      <div class="note" id="wtNoteCab" hidden>Карина подключена к кабинету: уведомления идут через него, а настройки ниже не используются. Что и куда присылать, выбирается в кабинете.</div>
-      <p class="muted small">Часы получают уведомления от iPhone. Поэтому Карина шлёт сообщение на телефон, а оно появляется на часах. В приложении Honor/Huawei Health → Уведомления нужно разрешить выбранное приложение (ntfy или Telegram).</p>
-=======
       <div class="eyebrow">Уведомление на телефон</div>
       <div class="note" id="wtNoteCab" hidden>Карина подключена к кабинету: уведомления идут через него, а настройки ниже не используются. Что и куда присылать, выбирается в кабинете.</div>
       <p class="muted small">Карина шлёт push или сообщение Telegram на ваш телефон. Уведомление приходит в приложение ntfy или Telegram — его же можно вывести на часы, если они подключены к телефону.</p>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
       <div class="form">
         <div class="wg-row"><span>Куда слать</span><div class="seg" id="wtNK"><button data-v="none" class="on">Никуда</button><button data-v="ntfy">ntfy</button><button data-v="telegram">Telegram</button></div></div>
         <div id="wtNtfy" hidden>
@@ -582,11 +563,7 @@
           <label>Chat id<input type="text" id="wtChat" maxlength="20" inputmode="numeric"></label>
         </div>
         <label class="switch"><input type="checkbox" id="wtOnLost"><span class="sw"></span><span>Сообщать, когда связь потеряна и компьютер заблокирован</span></label>
-<<<<<<< HEAD
-        <label class="switch"><input type="checkbox" id="wtOnBack"><span class="sw"></span><span>Сообщать, когда часы снова рядом</span></label>
-=======
         <label class="switch"><input type="checkbox" id="wtOnBack"><span class="sw"></span><span>Сообщать, когда телефон снова в сети</span></label>
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         <div class="form-actions">
           <button class="btn" type="button" id="wtTest">Проверить уведомление</button>
           <button class="btn primary" type="button" id="wtSave">Сохранить</button>

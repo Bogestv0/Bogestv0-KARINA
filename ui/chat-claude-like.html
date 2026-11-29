@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KARINA — чат в стиле Claude (макет)</title>
+<style>
+:root{
+  --bg:#eef0f6; --side:#fff; --card:#fff; --line:#dfe2ec; --line2:#dfe2ec;
+  --fg:#15151a; --muted:#6b6f80; --accent:#1f77bd; --accent-d:#1a68a6; --accent-s:#e6f1fb; --accent-ink:#fff;
+  --user:#e6f1fb; --code:#f4f5fa; --amber:#fdf1d8; --amber-l:#f5cf8a; --green:#1a7f4b; --green-s:#e3f5ea;
+  --warn:#8a5a00; --bad:#b3261e; --bad-soft:#fbe8e6;
+  --r:14px; --shadow:0 1px 2px rgba(20,24,48,.05),0 12px 30px -18px rgba(20,24,48,.22);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.side.hide{display:none}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);z-index:20;padding:9px 14px;border-radius:11px;background:var(--fg);color:var(--bg);font-size:12.5px;opacity:0;pointer-events:none;transition:.18s;box-shadow:var(--shadow)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.model-pop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:8;min-width:190px;background:var(--card);border:1px solid var(--line2);border-radius:11px;box-shadow:var(--shadow);padding:6px;display:none}
+.model-pop.open{display:block}
+.model-pop div{padding:7px 9px;border-radius:8px;font-size:12.5px;cursor:pointer}
+.model-pop div:hover{background:var(--accent-s);color:var(--accent)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ---------- боковая панель ---------- */
+.side{width:264px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 12px 12px}
+.brand{display:flex;align-items:center;gap:9px;padding:4px 8px 16px;font-weight:600;letter-spacing:-.01em}
+.brand img{width:22px;height:22px;border-radius:7px;display:block}
+.brand b{font-weight:600}
+.brand small{color:var(--muted);font-weight:500;margin-left:auto;font-size:11px}
+.newchat{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 12px -6px rgba(31,119,189,.8)}
+.newchat:hover{background:var(--accent-d)}
+.newchat span{font-size:19px;line-height:1}
+.back-karina{display:block;margin:2px 4px 8px;padding:7px 10px;border-radius:9px;color:var(--accent);font-size:12.5px;text-decoration:none}
+.back-karina:hover{background:var(--accent-s)}
+.search{display:flex;align-items:center;gap:8px;margin:12px 4px 8px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--muted)}
+.search input{border:0;outline:0;background:none;width:100%;font-size:13px}
+.grp{padding:14px 10px 6px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.chats{overflow:auto;flex:1}
+.chat{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;color:var(--muted);cursor:pointer;font-size:13.5px}
+.chat:hover{background:var(--line)}
+.chat.on{background:var(--accent-s);color:var(--accent);font-weight:600}
+.chat i{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;opacity:0}
+.chat.on i{opacity:1}
+.chat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat em{margin-left:auto;font-style:normal;color:var(--muted);opacity:0;font-size:16px}
+.chat:hover em{opacity:1}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.oc-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--green-s);color:var(--green);font-size:12.5px;font-weight:600}
+.oc-chip i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(26,127,75,.18)}
+
+/* ---------- основная область ---------- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:13px 22px;border-bottom:1px solid var(--line);background:rgba(238,240,246,.9)}
+.top h1{font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .chev{color:var(--muted);font-size:11px}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--line2);border-radius:99px;background:var(--card);font-size:12.5px;color:var(--muted)}
+.pill:hover{border-color:var(--accent)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
+.ico:hover{background:var(--line);color:var(--fg)}
+
+.scroll{flex:1;overflow:auto}
+.thread{max-width:760px;margin:0 auto;padding:30px 26px 18px}
+.msg{margin-bottom:30px}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bubble{max-width:82%;background:var(--user);border:1px solid var(--line);border-radius:18px 18px 5px 18px;padding:12px 16px;font-size:14px}
+.msg.ai{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px}
+.star{width:28px;height:28px;border-radius:9px;background:var(--accent-s);color:var(--accent);display:grid;place-items:center;margin-top:2px}
+.star img{width:20px;height:20px;border-radius:6px;display:block}
+.who{font-size:12px;color:var(--muted);margin-bottom:4px}
+.who b{color:var(--accent-d);font-weight:600}
+.body p{margin:0 0 12px}
+.body p:last-child{margin-bottom:0}
+.body code{font:500 12.5px/1.4 "SFMono-Regular",Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:5px}
+.body pre{margin:12px 0;padding:13px 15px;border-radius:11px;background:var(--code);border:1px solid var(--line);overflow:auto;font:400 12.5px/1.6 "SFMono-Regular",Consolas,monospace;color:var(--fg)}
+.tool{display:flex;align-items:center;gap:8px;margin:10px 0 6px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:12.5px;color:var(--muted)}
+.tool b{color:var(--fg);font-weight:600}
+.tool .tag{font:600 10px "SFMono-Regular",Consolas,monospace;background:var(--accent-s);padding:2px 6px;border-radius:5px;color:var(--accent-d)}
+.tool .chev{margin-left:auto;color:var(--muted)}
+.perm{margin:9px 0;padding:11px 13px;border:1px solid var(--amber-l);border-radius:11px;background:var(--amber)}
+.perm .h{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px;color:var(--warn)}
+.perm .h .tag{font:600 10px "SFMono-Regular",Consolas,monospace;background:var(--amber);color:var(--warn);padding:2px 6px;border-radius:5px}
+.perm .h .tag.shell{background:var(--bad-soft);color:var(--bad)}
+.perm code{display:block;margin:6px 0 9px;font:400 12px/1.5 "SFMono-Regular",Consolas,monospace;color:var(--fg);overflow-wrap:anywhere}
+.acts{display:flex;gap:7px;flex-wrap:wrap}
+.acts button{padding:6px 11px;border-radius:8px;border:1px solid var(--line2);background:var(--card);font-size:12px;color:var(--muted)}
+.acts button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.acts button.ghost{background:none;border-color:transparent;color:var(--muted)}
+.perm.done{border-color:var(--green);background:var(--green-s)} .perm.done .h{color:var(--green)}
+.perm.denied{border-color:var(--bad);background:var(--bad-soft)} .perm.denied .h{color:var(--bad)}
+.note{margin-top:10px;font-size:12px;color:var(--muted);border-left:2px solid var(--accent);padding-left:10px}
+/* демо эстафеты моделей */
+.demo-shot{margin-top:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:11px;background:var(--code);font:500 12.5px/1.5 var(--f-mono,monospace);color:var(--muted)}
+.handoff{margin:6px 0 10px 44px;font-size:12px;color:var(--accent);border-left:2px solid var(--accent);padding-left:10px}
+.stage-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:7px;background:var(--accent-s);color:var(--accent);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.cand{margin:8px 0;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--card)}
+.cand.best{border-color:var(--accent);background:var(--accent-s)}
+.cand b{font-weight:600}
+.cand small{display:block;margin-top:3px;color:var(--muted)}
+.cand.best small{color:var(--accent)}
+
+/* ---------- композер ---------- */
+.compose{flex:none;padding:6px 26px 22px}
+.box{max-width:760px;margin:0 auto;border:1px solid var(--line2);border-radius:20px;background:var(--card);box-shadow:var(--shadow);padding:12px 12px 10px}
+.box textarea{width:100%;border:0;outline:0;resize:none;background:none;min-height:52px;max-height:160px;font:14px/1.55 inherit;color:var(--fg)}
+.box textarea::placeholder{color:var(--muted)}
+.bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.plus{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;color:var(--muted);font-size:18px;line-height:1}
+.plus:hover{background:var(--line)}
+.toolbtn{padding:6px 10px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.toolbtn:hover,.toolbtn.on{background:var(--accent-s);border-color:var(--accent);color:var(--accent-d)}
+.toolbtn .sw{width:20px;height:12px;border-radius:9px;background:var(--line);position:relative}
+.toolbtn .sw::after{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:var(--card);transition:.15s}
+.toolbtn.on .sw{background:var(--accent)} .toolbtn.on .sw::after{left:10px}
+.send{margin-left:auto;height:34px;padding:0 14px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap}
+.send:hover{background:var(--accent-d)}
+.hint{max-width:760px;margin:8px auto 0;text-align:center;color:var(--muted);font-size:11.5px}
+.menu{position:absolute;z-index:5;top:calc(100% + 8px);left:0;width:300px;background:var(--card);border:1px solid var(--line2);border-radius:13px;box-shadow:0 16px 40px -12px rgba(20,24,48,.25);padding:8px;display:none}
+.menu.open{display:block}
+.mrow{display:flex;align-items:center;gap:9px;padding:9px;border-radius:9px;cursor:pointer;font-size:13px}
+.mrow:hover,.mrow.on{background:var(--accent-s)}
+.mrow .av2{width:26px;height:26px;border-radius:8px;background:linear-gradient(145deg,var(--accent),#6aa9d8);color:var(--accent-ink);display:grid;place-items:center;font-size:11px;font-weight:700}
+.mrow small{display:block;color:var(--muted);font-size:11px}
+.mrow .ok{margin-left:auto;color:var(--accent-d)}
+.rel{position:relative}
+@media(max-width:820px){.side{display:none}.thread{padding:22px 16px}.compose{padding:6px 14px 14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <img src="logo.png" alt="">
+      <span>Bogestv0 <b>KARINA</b></span><small>⌄</small>
+    </div>
+    <a class="back-karina" href="index.html">‹ Назад в KARINA</a>
+    <button class="newchat" id="newChat"><span>＋</span> Новый чат</button>
+    <label class="search">⌕ <input id="chatSearch" placeholder="Поиск чатов"></label>
+    <div class="chats">
+      <div class="grp">Сегодня</div>
+      <div class="chat on"><i></i><span>Игровая плашка острова</span><em>×</em></div>
+      <div class="chat"><i></i><span>Остров · музыка и погода</span><em>×</em></div>
+      <div class="chat"><i></i><span>Список бесплатных моделей</span><em>×</em></div>
+      <div class="grp">Вчера</div>
+      <div class="chat"><i></i><span>Оптимизация VPN</span><em>×</em></div>
+      <div class="chat"><i></i><span>Проверка сборки KARINA</span><em>×</em></div>
+    </div>
+    <div class="side-foot">
+      <div class="oc-chip"><i></i> code · локальный сервис</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="ico" id="chatsToggle" title="Чаты">☰</button>
+      <h1>Игровая плашка острова</h1><span class="chev">⌄</span>
+      <div class="sp"></div>
+      <div class="rel" hidden>
+        <button class="pill" id="modelBtn"><span class="dot"></span> code · Big Pickle ⌄</button>
+        <div class="menu" id="modelMenu">
+          <div class="mrow on" data-name="Big Pickle"><span class="av2">B</span><span><b>Big Pickle</b><small>универсальная · stealth</small></span><span class="ok">✓</span></div>
+          <div class="mrow" data-name="DeepSeek V4.1 Flash"><span class="av2">D</span><span><b>DeepSeek V4.1 Flash</b><small>код · быстрая</small></span><span class="ok">✓</span></div>
+          <div class="mrow" data-name="Flint 40B"><span class="av2">F</span><span><b>Flint 40B</b><small>код · 40B</small></span><span class="ok">✓</span></div>
+          <div class="mrow" data-name="MiMo V2.6 Flash"><span class="av2">M</span><span><b>MiMo V2.6 Flash</b><small>быстрая</small></span><span class="ok">✓</span></div>
+          <div class="mrow" data-name="Nemotron 3.5 Lightning"><span class="av2">N</span><span><b>Nemotron 3.5 Lightning</b><small>быстрая</small></span><span class="ok">✓</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="scroll">
+      <div class="thread">
+        <div class="msg user"><div class="bubble">Переделай игровую плашку острова: FPS, CPU и RAM. Проверь, что ничего не обрезается.</div></div>
+
+        <div class="msg ai">
+          <div class="star"><img src="logo.png" alt=""></div>
+          <div>
+            <div class="who"><b>code</b> · Big Pickle (Free) · режим «Код» · разрешения: ask</div>
+            <div class="body">
+              <p>Сначала найду нужное место в файле, потом внесу правку и проверю запуск. Перед каждым действием спрошу разрешение.</p>
+              <div class="tool"><span class="tag">glob</span><b>Поиск файла</b><span>karina-work/ui/island.html · gamepill</span><span class="chev">⌄</span></div>
+              <div class="perm" data-perm="glob">
+                <div class="h"><span class="tag">glob / grep</span> code хочет найти файл</div>
+                <code>karina-work/ui/island.html · gamepill</code>
+                <div class="acts"><button class="primary">Разрешить</button><button>Всегда для поиска</button><button class="ghost">Отклонить</button></div>
+              </div>
+              <div class="perm" data-perm="edit">
+                <div class="h"><span class="tag">edit</span> code хочет изменить файл</div>
+                <code>ui/island.html → FPS · CPU% · RAM%</code>
+                <div class="acts"><button class="primary">Разрешить</button><button>Всегда для ui/island.html</button><button class="ghost">Отклонить</button></div>
+              </div>
+              <div class="perm" data-perm="shell">
+                <div class="h"><span class="tag shell">shell</span> code хочет запустить проверку</div>
+                <code>python -m py_compile karina\island.py</code>
+                <div class="acts"><button class="primary">Разрешить</button><button>Всегда для py_compile</button><button class="ghost">Отклонить</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="msg ai">
+          <div class="star"><img src="logo.png" alt=""></div>
+          <div>
+            <div class="who"><b>code</b> · Big Pickle (Free)</div>
+            <div class="body">
+              <p>Готово. Игровая плашка стала <code>520 px</code>, текст <code>FPS · CPU% · RAM%</code> помещается без обрезки.</p>
+              <pre><code>gamepill: 140 FPS  ·  42% CPU  ·  61% RAM
+idleWidth('game') = 520
+overflow: scrollWidth == clientWidth</code></pre>
+              <div class="note">Разрешения code: поиск, правка и запуск — выданы один раз</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compose">
+      <div class="box">
+        <textarea id="prompt" rows="2" placeholder="Напишите code…"></textarea>
+        <div class="bar">
+          <button class="plus" id="attachBtn" title="Приложить файлы">＋</button>
+          <span class="rel" id="brainWrap"><button class="toolbtn" id="brainBtn">🧠 Модель ⌄</button></span>
+          <button class="toolbtn" id="relayBtn">🔁 Эстафета</button>
+          <button class="toolbtn" id="searchBtn">🌐 Поиск: авто</button>
+          <button class="toolbtn on" id="checkBtn">▶ Проверка <span class="sw"></span></button>
+          <button class="toolbtn" id="permBtn">⚙ Разрешения: ask</button>
+          <button class="send" id="sendBtn" title="Отправить (Enter)">Enter</button>
+        </div>
+      </div>
+      <div class="hint">Код включён · code работает локально · запросы не уходят в интернет</div>
+    </div>
+  </div>
+</div>
+<script>
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const toastEl = document.createElement('div'); toastEl.className='toast'; document.body.append(toastEl);
+  let toastT;
+  const toast = text => { toastEl.textContent=text; toastEl.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.classList.remove('on'),2200); };
+
+  // скрытая пилюля модели (совместимость со старым меню)
+  const mb=document.getElementById('modelBtn'), menu=document.getElementById('modelMenu');
+  if (mb && menu) {
+    mb.onclick=e=>{e.stopPropagation();menu.classList.toggle('open')};
+    document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==mb)menu.classList.remove('open')});
+    menu.querySelectorAll('.mrow').forEach(r=>r.onclick=()=>{
+      menu.querySelectorAll('.mrow').forEach(x=>x.classList.remove('on'));r.classList.add('on');
+      mb.innerHTML='<span class="dot"></span> code · '+r.dataset.name+' ⌄';
+      document.getElementById('brainBtn').textContent='🧠 '+r.dataset.name+' ⌄';
+      menu.classList.remove('open'); toast('Модель: '+r.dataset.name);
+    });
+  }
+
+  // разрешения в сообщениях
+  $$('.perm .acts button').forEach(b=>b.onclick=()=>{
+    const box=b.closest('.perm'), label=b.textContent.trim();
+    box.querySelectorAll('button').forEach(x=>x.disabled=true);
+    box.classList.add(label==='Отклонить'?'denied':'done');
+    box.querySelector('.h').insertAdjacentText('beforeend', label==='Отклонить'?' — отклонено':(label==='Разрешить'?' — разрешено один раз':' — разрешено всегда'));
+    toast('Разрешение: '+label);
+  });
+
+  // список чатов
+  const title=$('.top h1'), list=$('.chats'), thread=$('.thread'), scroll=$('.scroll');
+  const selectChat = c => { $$('.chat').forEach(x=>x.classList.remove('on')); c.classList.add('on'); title.textContent=c.querySelector('span').textContent; };
+  $$('.chat').forEach(c=>c.onclick=()=>{selectChat(c); toast('Чат: '+title.textContent);});
+  $('#chatSearch').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); $$('.chat').forEach(c=>{ c.style.display=c.querySelector('span').textContent.toLowerCase().includes(q)?'':'none'; }); };
+  $('#newChat').onclick=()=>{
+    thread.querySelectorAll('.msg').forEach(m=>m.remove());
+    const c=document.createElement('div'); c.className='chat on';
+    c.innerHTML='<i></i><span>Новый чат</span><em>×</em>';
+    list.insertBefore(c, list.querySelector('.grp'));
+    selectChat(c); $('#prompt').focus(); toast('Новый чат создан · код включён');
+  };
+  $('#chatsToggle').onclick=()=>{ const s=$('.side'); s.classList.toggle('hide'); toast(s.classList.contains('hide')?'Боковая панель скрыта':'Боковая панель открыта'); };
+
+  // приложить файлы (скриншот читаем как data: URL для модели со зрением)
+  const fileInput=document.createElement('input'); fileInput.type='file'; fileInput.multiple=true; fileInput.accept='image/*'; fileInput.hidden=true; document.body.append(fileInput);
+  let attachedImage=null;
+  $('#attachBtn').onclick=()=>fileInput.click();
+  fileInput.onchange=()=>{
+    const f=fileInput.files && fileInput.files[0];
+    if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{ attachedImage=String(r.result); toast('Скриншот приложен: '+f.name); };
+    r.readAsDataURL(f);
+  };
+
+  // выбор модели кнопкой в композере
+  const brainWrap=$('#brainWrap'), brainBtn=$('#brainBtn');
+  const pop=document.createElement('div'); pop.className='model-pop';
+  const names=menu ? [...menu.querySelectorAll('.mrow')].map(r=>r.dataset.name) : ['Big Pickle'];
+  names.forEach(n=>{ const d=document.createElement('div'); d.textContent=n; d.onclick=e=>{ e.stopPropagation(); brainBtn.textContent='🧠 '+n+' ⌄'; pop.classList.remove('open'); toast('Модель: '+n); }; pop.append(d); });
+  brainWrap.append(pop);
+  brainBtn.onclick=e=>{ e.stopPropagation(); pop.classList.toggle('open'); toast('Выбор модели'); };
+  document.addEventListener('click',e=>{ if(!pop.contains(e.target)&&e.target!==brainBtn) pop.classList.remove('open'); });
+
+  // поиск в интернете
+  const searchBtn=$('#searchBtn'); let searchMode=0; const modes=['авто','вкл','выкл'];
+  searchBtn.onclick=()=>{ searchMode=(searchMode+1)%3; searchBtn.textContent='🌐 Поиск: '+modes[searchMode]; searchBtn.classList.toggle('on',searchMode===1); toast('Поиск в интернете: '+modes[searchMode]); };
+
+  // проверка после правки (код всегда включён)
+  const checkBtn=$('#checkBtn');
+  checkBtn.onclick=()=>{ checkBtn.classList.toggle('on'); checkBtn.setAttribute('aria-pressed',checkBtn.classList.contains('on')); toast('Проверка после правки: '+(checkBtn.classList.contains('on')?'включена':'выключена')); };
+
+  // разрешения
+  const permBtn=$('#permBtn'); const perms=['ask','always','never']; let permIdx=0;
+  permBtn.onclick=()=>{ permIdx=(permIdx+1)%3; permBtn.textContent='⚙ Разрешения: '+perms[permIdx]; toast('Разрешения: '+perms[permIdx]); };
+
+  // отправка сообщения
+  const prompt=$('#prompt'), sendBtn=$('#sendBtn');
+  const send=()=>{
+    const text=prompt.value.trim(); if(!text){ toast('Введите сообщение'); prompt.focus(); return; }
+    toast('Отправлено в code · код включён');
+    const user=document.createElement('div'); user.className='msg user';
+    const bub=document.createElement('div'); bub.className='bubble'; bub.textContent=text; user.append(bub); thread.append(user);
+    prompt.value=''; prompt.style.height='auto'; scroll.scrollTop=scroll.scrollHeight;
+    const ai=document.createElement('div'); ai.className='msg ai';
+    ai.innerHTML='<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>code</b> · код включён</div><div class="body"><p>Правка готовится…</p></div></div>';
+    thread.append(ai); scroll.scrollTop=scroll.scrollHeight;
+    setTimeout(()=>{ const p=ai.querySelector('.body p'); if(p) p.textContent='Принял задачу. Код включён, проверка после правки '+(checkBtn.classList.contains('on')?'включена':'выключена')+'. Разрешения: '+perms[permIdx]+'.'; scroll.scrollTop=scroll.scrollHeight; }, 500);
+  };
+  sendBtn.onclick=send;
+  prompt.onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } };
+
+  // эстафета моделей: зрение → два кодера → судья выбирает лучшего → проверка
+  const aiMsg = (title, html) => {
+    const d=document.createElement('div'); d.className='msg ai';
+    d.innerHTML='<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>code</b> · '+title+'</div><div class="body">'+html+'</div></div>';
+    thread.append(d); scroll.scrollTop=scroll.scrollHeight; return d;
+  };
+  const handoff = text => { const h=document.createElement('div'); h.className='handoff'; h.textContent=text; thread.append(h); };
+  const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const para = s => '<p>'+esc(s).replace(/\n/g,'<br>')+'</p>';
+  const api = () => (window.pywebview && window.pywebview.api) || null;
+
+  // реальный вызов бэкенда, если страница открыта inside KARINA
+  const relayReal = async (text, image) => {
+    const a=api(); if(!a || typeof a.opencode_relay!=='function') return false;
+    toast('code: зрение → кодеры → судья → проверка');
+    let r;
+    try { r=await a.opencode_relay(text||'', image||'', ''); }
+    catch(e){ toast('Ошибка эстафеты: '+(e&&e.message||e)); return true; }
+    if(!r || !r.ok){ toast('Эстафета недоступна: '+((r&&r.error)||'нет ответа')); return true; }
+    const byKey=k=>(r.stages||[]).find(s=>s.key===k);
+    const an=byKey('analysis'), cd=byKey('coders'), vf=byKey('verification');
+    handoff('↳ скриншот передан модели со зрением');
+    if(an) aiMsg(an.title+' · зрение', '<span class="stage-tag">Анализ</span>'+para(an.text)+'<small>'+an.sec+' с</small>');
+    handoff('↳ разбор передан двум кодерам');
+    if(cd){
+      const candHtml=(cd.candidates||[]).map(c=>'<div class="cand'+(c.id===r.chosen?' best':'')+'"><b>'+esc(c.title)+'</b><small>'+esc(c.sec)+' с'+(c.id===r.chosen?' · выбран':'')+'</small></div>').join('');
+      aiMsg(cd.title+' · код', '<span class="stage-tag">Правка</span>'+para(cd.text)+candHtml);
+    }
+    handoff('↳ лучший результат ('+esc(r.chosen_title||r.chosen)+') отправлен на проверку');
+    if(vf) aiMsg(vf.title+' · проверка', '<span class="stage-tag">Проверка</span>'+para(vf.text)+'<div class="note">Выбор судьи: '+esc(r.reason||'')+(r.score!=null?' · оценка '+esc(r.score):'')+'</div>');
+    toast('Эстафета завершена: выбран '+r.chosen_title);
+    return true;
+  };
+
+  // демонстрационный сценарий, когда локального сервера нет (открыто в браузере)
+  const relayDemo = () => {
+    toast('Эстафета (демо): зрение → кодер → проверка');
+    const u=document.createElement('div'); u.className='msg user';
+    u.innerHTML='<div class="bubble">Вот скриншот. Исправь плашку, ничего не должно обрезаться.<div class="demo-shot">📷 Скриншот · плашка 600 px · FPS / CPU% / RAM% / GPU / t°</div></div>';
+    thread.append(u); scroll.scrollTop=scroll.scrollHeight;
+    setTimeout(()=>{
+      handoff('↳ скриншот передан модели со зрением');
+      aiMsg('Nemotron 3.5 Super VL · зрение', '<span class="stage-tag">Анализ</span><p>Вижу проблему: плашка 600 px обрезает <code>RAM%</code>, лишние <code>GPU</code> и <code>t°</code> не помещаются. Нужно убрать лишнее и сузить до 520 px.</p>');
+    },450);
+    setTimeout(()=>{
+      handoff('↳ разбор передан двум кодерам');
+      aiMsg('Flint 40B + MiMo V2.6 Flash · код', '<span class="stage-tag">Правка</span><div class="cand best"><b>Flint 40B</b><small>нашёл обрезку RAM и убрал GPU/t° · 0.9 s · выбран</small></div><div class="cand"><b>MiMo V2.6 Flash</b><small>быстрее (0.4 s), но не заметил обрезку RAM</small></div>');
+    },1100);
+    setTimeout(()=>{
+      handoff('↳ лучший результат отправлен на проверку');
+      aiMsg('Big Pickle · проверка', '<span class="stage-tag">Проверка</span><p>Берём правку <b>Flint 40B</b> как более эффективную: <code>WIDTH_MAX = 520</code>, только <code>FPS · CPU% · RAM%</code>. Проверка: <code>scrollWidth == clientWidth</code> — обрезки нет.</p><div class="note">Демо завершено: зрение → кодер → проверка</div>');
+    },1800);
+  };
+  $('#relayBtn').onclick=async()=>{
+    const text=prompt.value.trim(), image=attachedImage;
+    if(await relayReal(text,image)) return;
+    relayDemo();
+  };
+  prompt.oninput=()=>{ prompt.style.height='auto'; prompt.style.height=Math.min(prompt.scrollHeight,160)+'px'; };
+
+  // приход из «＋ Создать чат» в Karina KOD — сразу начинаем чистый чат
+  if (location.hash === '#new' || new URLSearchParams(location.search).get('new') === '1') {
+    const b=document.getElementById('newChat'); if (b) b.click();
+  }
+</script>
+</body>
+</html>

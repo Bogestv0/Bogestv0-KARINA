@@ -1202,3 +1202,26 @@ class CoderService:
             os.startfile(str(p))                                   # noqa: S606 — путь проверен выше
         else:
             subprocess.Popen(["xdg-open", str(p)])
+
+    def list_projects(self, limit: int = 50) -> list[dict]:
+        """Проекты, над которыми работал кодер: имя, число файлов, время изменения."""
+        try:
+            dirs = [p for p in self.base.iterdir() if p.is_dir()]
+        except OSError:
+            return []
+        out = []
+        for d in dirs:
+            if self.project_dir(d.name) is None:
+                continue
+            try:
+                stats = [p.stat() for p in d.rglob("*") if p.is_file()]
+                ts = max((s.st_mtime for s in stats), default=d.stat().st_mtime)
+            except OSError:
+                stats, ts = [], 0
+            out.append({"name": d.name, "files": len(stats), "folder": str(d),
+                        "updated": datetime.datetime.fromtimestamp(ts).strftime("%d.%m.%Y %H:%M") if ts else "",
+                        "_ts": ts})
+        out.sort(key=lambda x: x["_ts"], reverse=True)
+        for x in out:
+            x.pop("_ts", None)
+        return out[:max(1, min(200, int(limit or 50)))]

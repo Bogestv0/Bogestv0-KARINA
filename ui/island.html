@@ -388,9 +388,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .m-music .info{display:flex;gap:10px}
 .m-music:not(.vert) .compact{gap:10px;padding-left:46px}
 .m-music .compact > .chr{display:none}
-.m-music .mico{position:static!important;width:0!important;height:0!important;background:none!important;overflow:visible!important}
+.m-music .mico{position:relative!important;width:auto!important;height:auto!important;background:none!important;overflow:visible!important}
 .m-music .mico svg,.m-music .mico::before,.m-music .mico::after{display:none!important}
-.m-music:not(.vert) .mico .mchr{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;z-index:6;display:block!important;flex:none}
+.m-music .mico .mchr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;z-index:6;display:block!important;flex:none}
 </style>
 </head>
 <body>
@@ -1571,12 +1571,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   // сторожок отрисовки: если браузер перестал выдавать кадры (окно «чёрное»), просим Python перерисовать окно
   let lastFrame = performance.now();
   (function frame() { lastFrame = performance.now(); requestAnimationFrame(frame); })();
-<<<<<<< HEAD
-  setInterval(() => {
-    if (!api || !api.repaint) return;
-    if (document.visibilityState === 'hidden' || performance.now() - lastFrame > 1500) api.repaint().catch(() => {});
-  }, 2000);
-=======
   const askRepaint = () => { if (api && api.repaint) api.repaint().catch(() => {}); };
   setInterval(() => {
     if (!api || !api.repaint) return;
@@ -1584,7 +1578,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   }, 2000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastFrame = performance.now(); askRepaint(); } });
   window.addEventListener('focus', () => { lastFrame = performance.now(); });
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 
   // раскладку присылает Python; если она запоздала (окно ещё ставится), спрашиваем снова. Без Python (просто страница в браузере) показываем как есть
   const readyT = setInterval(async () => {

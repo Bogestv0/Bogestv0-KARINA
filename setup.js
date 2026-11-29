@@ -151,11 +151,7 @@
   // ---------------------------------------------------------------- запуск
   async function init() {
     const h = (location.hash || "").replace("#", "");
-<<<<<<< HEAD
-    const st = (await call("setup_state")) || { mode: h || "install", version: "1.24.1", has_vpn: true };
-=======
-    const st = (await call("setup_state")) || { mode: h || "install", version: "1.26.1", has_vpn: true };
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
+    const st = (await call("setup_state")) || { mode: h || "install", version: "1.26.2", has_vpn: true };
     S.st = st; S.mode = FLOWS[st.mode] ? st.mode : "install"; S.flow = FLOWS[S.mode];
     $("#ver").textContent = "v" + (st.version || "");
     if (S.mode === "update") {

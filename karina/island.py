@@ -39,10 +39,7 @@ WIDTH_MIN, WIDTH_MAX = 150, 600        # страница сама сообща�
 VEXT_MIN, VEXT_MAX = 64, 260           # то же для вертикальной плашки: высота
 RADIUS_MAX = 30
 TOP_MARGIN = 6          # отступ от края экрана
-<<<<<<< HEAD
-=======
 SWP_NOZORDER = 0x0004   # для подталкивания WebView2 изменением размера окна
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 ANIM_GROW, ANIM_SHRINK, ANIM_FLY = 0.36, 0.28, 0.26      # раскрытие, сворачивание, перелёт к другому краю (секунды)
 ANIM_SECONDS = ANIM_GROW
 HALO_ANIM_AREA = 60000  # пока контур больше этой площади (px²), на время анимации его прячем: пересчёт сглаженной кромки на каждом кадре слишком дорог
@@ -1124,20 +1121,12 @@ class Island:
 
     def repaint(self) -> bool:
         """Страница перестала выдавать кадры (WebView2 считает окно скрытым или закрытым другим окном): прячем и снова показываем окно
-<<<<<<< HEAD
-        средствами WinForms и ставим на место. Не чаще раза в 3 с; пока остров спрятан нарочно (снимок, выбор области) — не трогаем."""
-        if not IS_WIN or self.window is None or not self.ready or self._hidden_by_us or self._snip is not None:
-            return False
-        now = time.time()
-        if now - self._last_repaint < 3.0:
-=======
         средствами WinForms, ставим на место и подталкиваем WebView2 изменением размера. Не чаще раза в 1.5 с; пока остров спрятан
         нарочно (снимок, выбор области) — не трогаем."""
         if not IS_WIN or self.window is None or not self.ready or self._hidden_by_us or self._snip is not None:
             return False
         now = time.time()
         if now - self._last_repaint < 1.5:
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
             return False
         self._last_repaint = now
         self._repaints += 1
@@ -1163,8 +1152,6 @@ class Island:
             pass
         self._painting = True
         self._setup_window()
-<<<<<<< HEAD
-=======
         self._nudge_paint()
         return True
 
@@ -1196,7 +1183,6 @@ class Island:
         finally:
             with self._lock:
                 self._busy = was_busy
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
         return True
 
     def stop(self):
@@ -1686,20 +1672,13 @@ class Island:
             self.ready = True
             self.trace("Остров: страница загружена (проверка потока)")
         self._hook_drop()
-<<<<<<< HEAD
-        for pause in (0.3, 0.7, 1.5, 3.0):
-=======
         for i, pause in enumerate((0.3, 0.7, 1.5, 3.0)):
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
             time.sleep(pause)
             if self.window is not w:
                 return
             self._setup_window()
-<<<<<<< HEAD
-=======
             if i in (0, 2):                         # WebView2 на старте часто не отдаёт первый кадр, пока окно не дёрнешь
                 self._nudge_paint()
->>>>>>> b207b27 (KARINA 1.26.1: остров, телефон, фикс отрисовки виджета, тесты CI)
 
     def set_keys(self, on: bool) -> bool:
         """Клавиатурный режим. Окно острова создано «без активации» (WS_EX_NOACTIVATE), чтобы не красть фокус, но из-за этого Windows не отдаёт ему

@@ -40,6 +40,7 @@
     if (b.dataset.tab === 'cloud') { loadBrain(); loadCloud(); }
     if (b.dataset.tab === 'profile') loadProfile();
     if (b.dataset.tab === 'chat') openChatTab();
+    if (b.dataset.tab === 'karina-kod') loadKarinaKod();
     if (b.dataset.tab === 'sound') loadOut(false);
     if (b.dataset.tab === 'widget') loadWidget();
     try { localStorage.setItem('karina.tab', b.dataset.tab); } catch (_) {}
@@ -229,6 +230,7 @@
       else if (ev.type === 'search_test') { const b = $('#searchTest'); b.hidden = false; b.textContent = ev.lines.join('\n'); flash($('#searchMsg'), ev.ok ? 'Поиск работает' : 'Поиск не работает', !ev.ok); }
       else if (ev.type === 'cloud_test') { const r = $(`.cloud-row[data-pid="${ev.pid}"]`); if (r) { const o = $('.note', r); o.hidden = false; o.className = 'note ' + (ev.ok ? '' : 'bad'); o.textContent = ev.ok ? `Работает (${ev.sec} с): ${ev.text}` : ev.text; $$('button', r).forEach(b => b.disabled = false); } loadCloud(); loadBrain(); }
       else if (ev.type === 'brain_test') { const o = $('#brainTestOut'); o.hidden = false; o.className = 'note ' + (ev.ok ? '' : 'bad'); o.textContent = ev.ok ? `Claude отвечает: «${ev.text}» (${ev.sec} с)` : ev.text; $('#brainTest').disabled = false; }
+      else if (ev.type === 'opencode_test') { const o = $('#ocTestMsg'); if (o) { o.textContent = (ev.ok ? '● ' : '✖ ') + ev.text; o.style.color = ev.ok ? 'var(--ok)' : 'var(--bad)'; } const b = $('#ocTest'); if (b) b.disabled = false; }
       else if (ev.type === 'google_done') googleDone(ev);
       else if (ev.type === 'sync_done') syncDone(ev);
       else if (ev.type === 'sync_applied') { loadProfile(); loadCloud(); loadBrain(); refresh(); }
@@ -592,14 +594,53 @@
     }
     m.append(row); scrollChat(); return b;
   }
+  // Karina KOD — открыть chat-claude-like.html
+  function openClaudePage(project, fresh = false) {
+    const url = new URL('chat-claude-like.html', location.href).href + (fresh ? '#new' : '');
+    if (!api) { window.open(url, '_blank', 'noopener'); return; }
+    call('project_open_claude', project, fresh).then(r => {
+      if (!r || !r.ok) {
+        const box = $('#kkList');
+        if (box) flash(box, r && r.error ? r.error : 'Не удалось открыть страницу', true);
+        else window.open(url, '_blank', 'noopener');
+      }
+    });
+  }
+
+  // Karina KOD — список проектов, над которыми работал кодер
+  async function loadKarinaKod() {
+    const box = $('#kkList'); if (!box) return;
+    const r = await call('project_list');
+    const items = (r && r.projects) || [];
+    box.textContent = '';
+    if (r && !r.ok) { box.append(el('div', 'msg err', r.error || 'Не удалось загрузить проекты')); return; }
+    if (!items.length) { box.append(el('div', 'muted small', 'Пока нет проектов. Папка появится, когда Карина напишет код.')); return; }
+    for (const p of items) {
+      const row = el('div', 'kk-item');
+      const t = el('div', 'kk-t');
+      t.append(el('b', '', p.name || 'Без названия'),
+               el('span', 'muted small', `${p.files || 0} файлов` + (p.updated ? ' · ' + p.updated : '')));
+      const open = el('button', 'btn primary', 'Открыть страницу ↗'); open.type = 'button';
+      open.onclick = e => { e.stopPropagation(); openClaudePage(p.name); };
+      const b = el('button', 'btn', '📁 Папка'); b.type = 'button';
+      b.onclick = e => { e.stopPropagation(); call('coder_open', p.name); };
+      row.append(t, open, b); box.append(row);
+      row.title = 'Открыть chat-claude-like.html';
+      row.onclick = () => openClaudePage(p.name);
+    }
+  }
+
+  // Karina KOD — создать новый чат кодирования
+  const kkNewChat = $('#kkNewChat');
+  if (kkNewChat) kkNewChat.onclick = () => openClaudePage('', true);
+
   function showWelcome() {
     const m = $('#chMsgs'); m.textContent = '';
     const w = el('div', 'empty');
     w.append(el('b', '', 'Что будем делать?'));
-    for (const t of ['Перетащите сюда файлы, папку или zip-архив с проектом и напишите, что сделать, — я прочитаю всё, напишу или перепишу код, проверю запуском и отдам готовые файлы. Ваши оригиналы не меняются.',
-                     'Опишите программу или оформление (страница, макет, шаблон) — сделаю и покажу прямо здесь, в окне.',
-                     'Попросите нарисовать: «нарисуй аниме-девушку с белыми волосами» — я предложу 4 варианта в стилях разных моделей (NoobAI, Pony, FLUX.2 Klein), а потом поправлю по вашей просьбе: «поверни её», «на втором варианте сделай волосы длиннее».',
-                     'Переключатель «💻 Код» над полем ввода включён по умолчанию; выключите его, если нужен только разговор.'])
+    for (const t of ['Задайте вопрос — Карина найдёт ответ в интернете и покажет источники.',
+                     'Например: «Какая погода в Москве завтра?» или «Что нового в KARINA 1.26.2?»',
+                     'Ответ появится здесь же, а ссылки на найденные страницы будут в конце сообщения.'])
       w.append(el('p', '', t));
     m.append(w);
   }
@@ -654,8 +695,8 @@
   $('#chForm').addEventListener('submit', async e => {
     e.preventDefault(); const t = $('#chText'); const text = t.value.trim(); if (!text || chBusy || chUp) return;
     t.value = ''; t.style.height = ''; t.style.overflowY = 'hidden';
-    const wm = webMode(); const paths = chPaths.slice();
-    const r = await call('chat_send', chCur || '', text, wm === 'always' ? true : wm === 'off' ? false : null, paths, chatMode());
+    // Шаг 1: в чате задаются только вопросы — поиск в интернете всегда, без файлов и без кодера
+    const r = await call('chat_send', chCur || '', text, true, [], 'ask');
     if (r && !r.ok) { t.value = text; setStep(r.error); } else if (r) { chPaths = []; chMeta = {}; renderAttach(); }
   });
   $('#chText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chForm').requestSubmit(); } });
@@ -991,21 +1032,27 @@
     claude: ['Claude', 'Отвечает Claude по вашему ключу: быстрее и умнее, но нужен интернет, и запросы оплачиваются у Anthropic.'],
     cloud: ['Облачные модели', 'Отвечают облачные модели (Gemini, DeepSeek или свой сервер) по вашим ключам — быстро даже на слабом компьютере. Когда у одной кончается лимит, подхватывает следующая. Нужен интернет.'],
     auto: ['Авто', 'Простые вопросы — локальная модель, сложные (отчёты, код, файлы, глубокий поиск) — Claude или бесплатное облако. Если одного нет, отвечает другой, и в ответе это видно.'],
+    opencode: ['OpenCode', 'Локальная модель для кодинга: запросы уходят только на ваш компьютер, без ключей и без интернета. Модель и разрешения выбираются прямо в чате.'],
   };
-  const BRAIN_SHORT = { local: 'локальный', claude: 'Claude', cloud: 'облако', auto: 'авто' };
+  const BRAIN_SHORT = { local: 'локальный', claude: 'Claude', cloud: 'облако', auto: 'авто', opencode: 'OpenCode' };
   let brain = null;
   const brainWhy = (b, m) => m === 'local' ? (b.local.ok ? 'готова' : b.local.reason) : m === 'claude' ? (b.claude.ok ? 'готов' : b.claude.reason)
     : m === 'cloud' ? (b.cloud.ok ? `готово (подключено: ${b.cloud.count})` : b.cloud.reason)
+    : m === 'opencode' ? (b.opencode && b.opencode.ok ? `готово · ${b.opencode.model_title}` : (b.opencode && b.opencode.reason) || 'не настроен')
     : `локальная: ${b.local.ok ? 'готова' : 'нет'} · Claude: ${b.claude.ok ? 'готов' : 'нет'} · облако: ${b.cloud.ok ? 'готово' : 'нет'}`;
   function renderBrain(b) {
     if (!b) return; brain = b;
     const sig = JSON.stringify(b); if (renderBrain.sig === sig) return; renderBrain.sig = sig;     // не перерисовываем без изменений (иначе закрывается открытый список)
-    $('#chBrain').textContent = '🧠 Мозг: ' + BRAIN_SHORT[b.mode];
-    setDot('kvBrain', b.mode === 'local' && b.local && !b.local.ok ? 'warn' : 'ok');
-    $('#kvBrain').textContent = b.mode === 'claude' ? b.claude.label : b.mode === 'cloud' ? 'Облачные модели' : b.mode === 'auto' ? 'Авто (локально + облако + Claude)' : 'Локальная модель';
+    setBrainButton(b);
+    renderOpenCode(b);
+    const brainFault = b.mode === 'opencode' ? (b.opencode && !b.opencode.ok) : (b.mode === 'local' && b.local && !b.local.ok);
+    setDot('kvBrain', brainFault ? 'warn' : 'ok');
+    $('#kvBrain').textContent = b.mode === 'claude' ? b.claude.label : b.mode === 'cloud' ? 'Облачные модели'
+      : b.mode === 'auto' ? 'Авто (локально + облако + Claude)'
+      : b.mode === 'opencode' ? 'OpenCode · ' + (b.opencode ? b.opencode.model_title : 'локальный сервер') : 'Локальная модель';
     const box = $('#brainList'); if (!box) return; box.textContent = '';
-    for (const m of ['local', 'cloud', 'claude', 'auto']) {
-      const ok = m === 'auto' ? (b.local.ok || b.claude.ok || b.cloud.ok) : m === 'local' ? b.local.ok : m === 'cloud' ? b.cloud.ok : b.claude.ok;
+    for (const m of ['local', 'cloud', 'claude', 'auto', 'opencode']) {
+      const ok = m === 'auto' ? (b.local.ok || b.claude.ok || b.cloud.ok) : m === 'local' ? b.local.ok : m === 'cloud' ? b.cloud.ok : m === 'opencode' ? !!(b.opencode && b.opencode.ok) : b.claude.ok;
       const it = el('div', 'item model brain ' + (b.mode === m ? 'ok sel' : ''));
       const t = el('div', 't'); t.append(mHead(m === 'claude' ? b.claude.label : BRAIN[m][0], [b.mode === m && ['Выбран']]), el('span', 'wrap desc', BRAIN[m][1]));
       t.append(el('span', 'wrap stat ' + (ok ? 'ok' : 'warn'), (ok ? '✔ ' : '✖ ') + brainWhy(b, m)));
@@ -1032,11 +1079,90 @@
   $('#brainTest').onclick = async () => { $('#brainTest').disabled = true; const o = $('#brainTestOut'); o.hidden = false; o.className = 'note'; o.textContent = 'Проверяю…'; await call('brain_test_claude'); };
   $('#chBrain').onclick = async () => {
     if (!brain) await loadBrain(); if (!brain) return;
-    const order = ['local', 'cloud', 'claude', 'auto']; const next = order[(order.indexOf(brain.mode) + 1) % 4];
+    const order = ['local', 'cloud', 'claude', 'auto', 'opencode']; const next = order[(order.indexOf(brain.mode) + 1) % order.length];
     renderBrain(await call('brain_set', next));
-    const ok = next === 'auto' ? (brain.local.ok || brain.claude.ok || brain.cloud.ok) : next === 'local' ? brain.local.ok : next === 'cloud' ? brain.cloud.ok : brain.claude.ok;
+    const ok = next === 'auto' ? (brain.local.ok || brain.claude.ok || brain.cloud.ok) : next === 'local' ? brain.local.ok : next === 'cloud' ? brain.cloud.ok : next === 'opencode' ? !!(brain.opencode && brain.opencode.ok) : brain.claude.ok;
     if (!ok) setStep('⚠ ' + brainWhy(brain, next), 6000);
   };
+
+  // ---------- OpenCode: локальная модель для кодинга ----------
+  function setBrainButton(b) {
+    const btn = $('#chBrain'); if (!btn) return;
+    btn.textContent = '';
+    btn.append(el('span', 'em', '🧠'));
+    const lbl = el('span', 'lbl');
+    if (b.mode === 'opencode' && b.opencode) {
+      lbl.append(el('span', 'prefix', 'OpenCode · '), document.createTextNode(b.opencode.model_title));
+    } else {
+      lbl.append(document.createTextNode('Мозг: ' + BRAIN_SHORT[b.mode]));
+    }
+    btn.append(lbl);
+  }
+
+  function renderOpenCode(b) {
+    const oc = b && b.opencode; if (!oc) return;
+    const on = b.mode === 'opencode';
+    const pill = $('#ocPill'), chip = $('#chipOpenCode'), perm = $('#permPill'), chPerm = $('#chPerm');
+    if (pill) pill.hidden = !on;
+    if (chip) chip.hidden = !on;
+    if (perm) { perm.hidden = !on; const l = perm.querySelector('.lbl'); if (l) l.textContent = 'Разрешения: ' + (oc.permission === 'ask' ? 'спрашивать' : oc.permission === 'always' ? 'всегда' : 'выключены'); }
+    if (chPerm) { chPerm.hidden = !on; const l = chPerm.querySelector('.lbl'); if (l) l.textContent = 'Разрешения: ' + oc.permission; }
+    const mb = $('#modelBtn');
+    if (mb) {
+      mb.textContent = '';
+      mb.append(el('span', 'mico', oc.model_icon || 'B'), el('span', 'mname', oc.model_title), el('span', 'free', 'FREE'), el('span', 'chev', '▾'));
+      mb.hidden = !on;
+    }
+    const menu = $('#modelMenu'); if (menu && !on) menu.classList.remove('open');
+    const list = $('#modelList');
+    if (list) {
+      list.textContent = '';
+      list.append(el('div', 'mm-sec', 'Бесплатные модели OpenCode'));
+      (oc.models || []).forEach(m => {
+        const row = el('div', 'mi' + (m.id === oc.model ? ' on' : ''));
+        row.dataset.id = m.id;
+        row.append(el('span', 'mav', m.icon || m.title[0]));
+        const txt = el('span', ''); txt.append(el('span', 'mtitle', m.title), el('span', 'mdesc', m.desc));
+        row.append(txt, el('span', 'free', 'FREE'), el('span', 'check', '✓'));
+        row.onclick = async () => {
+          const st = await call('opencode_set', { model: m.id, enabled: true });
+          if (st) { brain = await call('brain_state'); renderBrain(brain); }
+          if (menu) menu.classList.remove('open');
+          setStep('Модель OpenCode: ' + m.title, 4000);
+        };
+        list.append(row);
+      });
+    }
+    const cnt = document.querySelector('#modelMenu .cnt'); if (cnt) cnt.textContent = (oc.models || []).length + ' FREE';
+  }
+
+  const modelBtn = $('#modelBtn'), modelMenu = $('#modelMenu');
+  if (modelBtn && modelMenu) {
+    modelBtn.onclick = e => { e.stopPropagation(); modelMenu.classList.toggle('open'); };
+    document.addEventListener('click', e => { if (!modelMenu.contains(e.target) && e.target !== modelBtn) modelMenu.classList.remove('open'); });
+    const search = $('#modelSearch');
+    if (search) search.oninput = () => {
+      const q = search.value.trim().toLowerCase();
+      $$('#modelList .mi').forEach(item => {
+        const m = (brain && brain.opencode && brain.opencode.models || []).find(x => x.id === item.dataset.id);
+        const hay = ((m && m.title || '') + ' ' + (m && m.desc || '')).toLowerCase();
+        item.style.display = (!q || hay.includes(q)) ? '' : 'none';
+      });
+    };
+    const back = $('#modelBack'); if (back) back.onclick = () => { modelMenu.classList.remove('open'); goTab('models'); };
+    const test = $('#ocTest'); if (test) test.onclick = async () => { test.disabled = true; const o = $('#ocTestMsg'); if (o) o.textContent = 'Проверяю…'; await call('opencode_test'); };
+  }
+  const permBtn = $('#chPerm');
+  if (permBtn) permBtn.onclick = async () => {
+    if (!brain || !brain.opencode) return;
+    const order = ['ask', 'always', 'off'];
+    const next = order[(order.indexOf(brain.opencode.permission) + 1) % order.length];
+    const st = await call('opencode_set', { permission: next });
+    if (st) { brain = await call('brain_state'); renderBrain(brain); setStep('Разрешения OpenCode: ' + next, 4000); }
+  };
+  const chatsToggle = $('#chatsToggle');
+  if (chatsToggle) chatsToggle.onclick = e => { e.stopPropagation(); const side = $('.chat-side'); if (side) side.classList.toggle('open'); };
+  document.addEventListener('click', e => { const side = $('.chat-side'); const t = $('#chatsToggle'); if (side && t && !side.contains(e.target) && e.target !== t) side.classList.remove('open'); });
 
   // ---------- модели ----------
   // размеры и скорость скачивания: сами выбирают КБ / МБ / ГБ
