@@ -219,7 +219,7 @@ def codermod_light(paths: list[str]) -> bool:
 
 
 class _NoLocalCfg:
-    """Настройки без встроенного генератора: запасной путь рисует свой сервер или Pollinations, а не те же модели ещё раз."""
+    """Настройки без встроенного генератора: запасной путь рисует свой сервер, Cloudflare или Pollinations, а не те же модели ещё раз."""
 
     def __init__(self, cfg):
         self._cfg = cfg
@@ -228,7 +228,7 @@ class _NoLocalCfg:
         v = self._cfg.get(key, default)
         if key == "images":
             v = dict(v or {})
-            v["provider"] = "sd" if v.get("url") else "pollinations"
+            v["provider"] = "sd" if v.get("url") else ("cloudflare" if v.get("account_id") and v.get("cf_token") else "pollinations")
         return v
 
 

@@ -7,6 +7,7 @@
        local       — только встроенный генератор (Настройки → Модели → Картинки → «Скачать»);
        pollinations — бесплатный сервис Pollinations (нужен интернет);
        sd          — свой сервер Stable Diffusion с API AUTOMATIC1111 / Forge / SD.Next (например, http://127.0.0.1:7860) — работает без интернета;
+       cloudflare  — Cloudflare Workers AI: FLUX.1 schnell, бесплатно ~173 картинки в день (нужны Account ID и API token);
        openai      — любой сервис с OpenAI-совместимым /v1/images/generations (нужен адрес и, возможно, ключ);
   3. картинка проверяется (это действительно PNG/JPEG/WebP/GIF, а не страница с ошибкой) и сохраняется в «Документы\\Карина».
 Описание картинки уходит выбранному сервису: для Pollinations это сторонний сервер, для «своего сервера» — ваш компьютер.
@@ -18,9 +19,12 @@ from .textutil import norm
 
 MAX_BYTES = 20 * 1024 * 1024
 TIMEOUT = 150
-PROVIDERS = ("auto", "local", "pollinations", "sd", "openai")
-PROVIDER_LABEL = {"local": "встроенный генератор", "pollinations": "Pollinations", "sd": "свой сервер Stable Diffusion", "openai": "свой сервер (OpenAI API)"}
+PROVIDERS = ("auto", "local", "pollinations", "sd", "cloudflare", "openai")
+PROVIDER_LABEL = {"local": "встроенный генератор", "pollinations": "Pollinations", "sd": "свой сервер Stable Diffusion",
+                  "cloudflare": "Cloudflare Workers AI", "openai": "свой сервер (OpenAI API)"}
 POLLINATIONS_URLS = ("https://image.pollinations.ai/prompt/{prompt}", "https://gen.pollinations.ai/image/{prompt}")
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
+CLOUDFLARE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 UA = {"User-Agent": "Bogestv0-KARINA"}
 
 
@@ -353,6 +357,31 @@ def via_openai(prompt: str, size: tuple[int, int], url: str, key: str, model: st
     raise ImageError("сервер картинок не прислал изображение.")
 
 
+def via_cloudflare(prompt: str, account: str, token: str, seed: int, model: str = CLOUDFLARE_MODEL, stop=None) -> tuple[bytes, str]:
+    """Cloudflare Workers AI: FLUX.1 schnell, ответ — base64 JPEG в result.image."""
+    account = (account or "").strip()
+    token = (token or "").strip()
+    if not account or not token:
+        raise ImageError("для Cloudflare Workers AI нужны Account ID и API token в «Настройки → Изображения».")
+    if not (prompt or "").strip():
+        raise ImageError("Cloudflare Workers AI: описание картинки не может быть пустым.")
+    url = CLOUDFLARE_URL.format(account=urllib.parse.quote(account, safe=""), model=urllib.parse.quote(model or CLOUDFLARE_MODEL, safe="/@.-"))
+    body = {"prompt": prompt[:2048], "seed": seed, "steps": 4}     # 4 шага — значение по умолчанию; максимум 8, лимит ~173 картинки/день
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
+                                 headers={**UA, "Content-Type": "application/json", "Authorization": "Bearer " + token})
+    raw = _http(req, stop=stop)
+    try:
+        res = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        raise ImageError("Cloudflare Workers AI вернул не JSON — проверьте Account ID и token.")
+    if not res.get("success", True):
+        errs = res.get("errors") or []
+        msg = "; ".join(str(e.get("message", e))[:120] for e in errs if isinstance(e, dict))
+        raise ImageError("Cloudflare Workers AI: " + (msg or "ошибка запроса") + ".")
+    data = base64.b64decode((((res.get("result") or {}).get("image")) or ""), validate=True)
+    return _check(data, "Cloudflare Workers AI")
+
+
 def local_plan(cfg, model_id: str = "") -> dict:
     """План рисования встроенной моделью (режим памяти, размер, шаги) по настройкам «Мощность рисования» и железу."""
     from . import imgpower, localimg
@@ -363,7 +392,9 @@ def settings(cfg) -> dict:
     c = (cfg.get("images", {}) or {}) if cfg is not None else {}
     prov = c.get("provider") if c.get("provider") in PROVIDERS else "auto"
     return {"provider": prov, "url": str(c.get("url") or "").strip(), "key": str(c.get("key") or ""), "model": str(c.get("model") or "").strip(),
-            "size": int(c.get("size") or 768), "local_model": str(c.get("local_model") or "").strip()}
+            "size": int(c.get("size") or 768), "local_model": str(c.get("local_model") or "").strip(),
+            "account_id": str(c.get("account_id") or "").strip(), "cf_token": str(c.get("cf_token") or "").strip(),
+            "cf_model": str(c.get("cf_model") or "").strip() or CLOUDFLARE_MODEL}
 
 
 def _is_anime(text: str) -> bool:
@@ -383,6 +414,8 @@ def chain(cfg, request: str = "") -> list[str]:
     general = bool((localimg.pick_installed(s["local_model"]) or {}).get("general"))      # универсальная модель (FLUX.2) рисует и не аниме
     if s["url"]:
         out.append("sd")
+    if s["account_id"] and s["cf_token"]:
+        out.append("cloudflare")                                   # бесплатные нейроны Cloudflare: перед платным/лимитированным запасным
     out.append("pollinations")
     if "local" in out and not general and not _is_anime(request) and "pollinations" in out:
         out.remove("local")                                       # обычные картинки (не аниме) лучше у Flux; встроенный — запасной
@@ -416,6 +449,8 @@ def generate(cfg, prompt: str, size: tuple[int, int] = (768, 768), seed: int | N
                 data, ext = via_pollinations(prompt, size, seed, s["key"], stop, models, neg)
             elif p == "sd":
                 data, ext = via_sd(prompt, size, seed, s["url"], stop, neg)
+            elif p == "cloudflare":
+                data, ext = via_cloudflare(prompt, s["account_id"], s["cf_token"], seed, s["cf_model"], stop)
             else:
                 data, ext = via_openai(prompt, size, s["url"], s["key"], s["model"], stop)
             return data, ext, PROVIDER_LABEL[p]

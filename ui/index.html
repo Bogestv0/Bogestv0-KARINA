@@ -329,7 +329,7 @@
   </div>
   <div class="card" id="imgCard">
     <div class="eyebrow">Картинки</div>
-    <p class="muted small">Карина рисует по просьбе: «нарисуй аниме-девушку с белыми волосами», «сделай обои с горами». Текстовая модель сама не рисует: она пишет подробное описание, а картинку создаёт генератор. По умолчанию это бесплатный сервис Pollinations (нужен интернет, ключ не нужен). Если он недоступен из вашей страны или нужна работа без интернета, подключите свой сервер Stable Diffusion (AUTOMATIC1111 / Forge, запуск с ключом <code>--api</code>) или любой сервис с OpenAI-совместимым API.</p>
+    <p class="muted small">Карина рисует по просьбе: «нарисуй аниме-девушку с белыми волосами», «сделай обои с горами». Текстовая модель сама не рисует: она пишет подробное описание, а картинку создаёт генератор. По умолчанию это бесплатный сервис Pollinations (нужен интернет, ключ не нужен). Ещё можно подключить Cloudflare Workers AI: модель FLUX.1 schnell, бесплатно около 173 картинок в день (нужны Account ID и API token). Если сервис недоступен из вашей страны или нужна работа без интернета, подключите свой сервер Stable Diffusion (AUTOMATIC1111 / Forge, запуск с ключом <code>--api</code>) или любой сервис с OpenAI-совместимым API.</p>
     <div class="eyebrow" style="margin-top:6px">Встроенные модели картинок</div>
     <p class="muted small">Рисует прямо на вашем компьютере: без интернета (после загрузки), без водяного знака и с любой выбранной текстовой моделью. Скачивается один раз: движок stable-diffusion.cpp и модели. Каждая скачанная модель — отдельный «художник» со своим стилем: при включённом режиссёре (ниже) текстовая модель пишет им описания и предлагает несколько вариантов, а «Выбрать» нужно только для режима одной картинки. Нужна видеокарта от 6–8 ГБ; на процессоре каждая картинка рисуется несколько минут.</p>
     <div class="note" id="imgHw" hidden></div>
@@ -377,10 +377,11 @@
     <div class="form">
       <label>Чем рисовать
         <select id="imgProvider">
-          <option value="auto">Авто: встроенный аниме-генератор → свой сервер → Pollinations (запасной)</option>
+          <option value="auto">Авто: встроенный аниме-генератор → свой сервер → Cloudflare → Pollinations (запасной)</option>
           <option value="local">Только встроенный аниме-генератор (на этом компьютере, без водяного знака)</option>
           <option value="pollinations">Pollinations (бесплатно, через интернет)</option>
           <option value="sd">Свой сервер Stable Diffusion (AUTOMATIC1111 / Forge)</option>
+          <option value="cloudflare">Cloudflare Workers AI (FLUX.1 schnell, бесплатные нейроны в день)</option>
           <option value="openai">Свой сервер с OpenAI-совместимым API картинок</option>
         </select>
       </label>
@@ -392,14 +393,17 @@
       <label>Адрес своего сервера<input id="imgUrl" placeholder="http://127.0.0.1:7860" autocomplete="off"></label>
       <label>Модель (для OpenAI-совместимого)<input id="imgModel" placeholder="необязательно" autocomplete="off"></label>
       <label>Ключ (если нужен)<input id="imgKey" type="password" placeholder="оставьте пустым, чтобы не менять" autocomplete="off"></label>
+      <label>Cloudflare Account ID<input id="imgCfAccount" placeholder="32 символа из панели Cloudflare" autocomplete="off"></label>
+      <label>Cloudflare API token<input id="imgCfToken" type="password" placeholder="оставьте пустым, чтобы не менять" autocomplete="off"></label>
+      <label>Модель Cloudflare<input id="imgCfModel" placeholder="@cf/black-forest-labs/flux-1-schnell" autocomplete="off"></label>
       <div class="form-actions">
         <button class="btn primary" type="button" id="imgSave">Сохранить</button>
         <button class="btn" type="button" id="imgTest">Проверить: нарисовать пробную</button>
-        <button class="btn" type="button" id="imgKeyClear" hidden>Забыть ключ</button>
+        <button class="btn" type="button" id="imgKeyClear" hidden>Забыть ключи</button>
         <span class="msg" id="imgMsg"></span>
       </div>
     </div>
-    <p class="muted small">Описание картинки уходит выбранному сервису: Pollinations — это сторонний сервер, «свой сервер» — ваш компьютер или сервис, который вы указали.</p>
+    <p class="muted small">Описание картинки уходит выбранному сервису: Pollinations и Cloudflare Workers AI — сторонние серверы, «свой сервер» — ваш компьютер или сервис, который вы указали. Cloudflare даёт 10 000 нейронов в день без карты; FLUX.1 schnell тратит около 58 нейронов на картинку 1024×1024 за 4 шага.</p>
   </div>
   <div class="card">
     <div class="eyebrow">Встроенные модели</div>

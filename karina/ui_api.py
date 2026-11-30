@@ -90,6 +90,8 @@ class Api:
         d["sync"] = {"enabled": bool((d.get("sync") or {}).get("enabled"))}          # персональный код и доступ к Google — тоже
         d.setdefault("images", {})["has_key"] = bool((d.get("images") or {}).get("key"))
         d["images"]["key"] = ""        # ключ сервиса картинок в окно не отдаём
+        d["images"]["has_cf_token"] = bool(d["images"].get("cf_token"))
+        d["images"]["cf_token"] = ""   # token Cloudflare в окно не отдаём
         tn = d.setdefault("tunnel", {})
         tn["has_sub"] = bool(tn.get("sub_url"))
         tn["sub_url"] = ""             # адрес подписки часто содержит личный токен: в окно не отдаём
@@ -1318,6 +1320,7 @@ class Api:
                           "selected": m["id"] == (s["local_model"] or localimg.DEFAULT_ID), "fit": f["level"], "fit_label": f["label"],
                           "eta": f["eta"], "recommended": f["recommended"], "plan": imgpower.describe(imgpower.plan(self.cfg, m), m)})
         return {"provider": s["provider"], "url": s["url"], "model": s["model"], "has_key": bool(s["key"]), "active": imagesmod.provider_name(self.cfg, "аниме"),
+                "account_id": s["account_id"], "has_cf_token": bool(s["cf_token"]), "cf_model": s["cf_model"],
                 "local": local, "local_ready": localimg.ready(), "local_model": s["local_model"] or localimg.DEFAULT_ID,
                 "director": imgdirector.settings(self.cfg)["director"], "variants": imgdirector.settings(self.cfg)["variants"], "ask_count": imgdirector.settings(self.cfg)["ask_count"],
                 "power": {"power": pl["power"], "quality": c.get("quality") if c.get("quality") in imgpower.QUALITIES else "auto", "vram_gb": float(c.get("vram_gb") or 0),
@@ -1372,7 +1375,8 @@ class Api:
         return self.images_state()
 
     def images_set(self, provider: str = "auto", url: str = "", model: str = "", key: str = "", director: bool = True, variants: int = 4, ask_count: bool = True,
-                   power: str = "auto", quality: str = "auto", vram_gb: float = 0, threads: int = 0, unload_llm: str = "auto"):
+                   power: str = "auto", quality: str = "auto", vram_gb: float = 0, threads: int = 0, unload_llm: str = "auto",
+                   account_id: str | None = None, cf_token: str = "", cf_model: str | None = None):
         try:
             n = max(1, min(imgdirector.MAX_VARIANTS, int(variants)))
         except (TypeError, ValueError):
@@ -1389,8 +1393,14 @@ class Api:
                  "director": bool(director), "variants": n, "ask_count": bool(ask_count),
                  "power": power if power in imgpower.POWER_MODES else "auto", "quality": quality if quality in imgpower.QUALITIES else "auto",
                  "vram_gb": gb, "threads": th, "unload_llm": unload_llm if unload_llm in imgpower.UNLOAD_MODES else "auto"}
+        if account_id is not None:
+            patch["account_id"] = account_id.strip()[:120]   # пустое поле из окна = очистить Account ID
+        if cf_model is not None:
+            patch["cf_model"] = cf_model.strip()[:120] or imagesmod.CLOUDFLARE_MODEL
         if key:
             patch["key"] = key.strip()[:300]          # пустое поле = «оставить ключ как был»
+        if cf_token:
+            patch["cf_token"] = cf_token.strip()[:300]
         old = self.cfg.get("images", {}) or {}
         if any(old.get(k) != patch[k] for k in ("power", "quality", "vram_gb")):
             localimg.forget_tuning()                  # настройки мощности поменялись — запомненные неудачи уже не актуальны
@@ -1398,7 +1408,8 @@ class Api:
         return self.images_state()
 
     def images_clear_key(self):
-        self.cfg.update({"images": {"key": ""}})
+        """Забыть и ключ сервера картинок, и token Cloudflare (пустое поле в images_set оставляет старое значение)."""
+        self.cfg.update({"images": {"key": "", "cf_token": ""}})
         return self.images_state()
 
     def images_test(self):

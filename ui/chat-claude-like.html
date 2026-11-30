@@ -252,9 +252,9 @@ button{cursor:pointer;background:none;border:0}
         <div class="iphint" id="kImgHw">Проверяю видеокарту и установленные модели…</div>
         <div class="iphint" id="kImgSummary"></div>
         <details class="ipmore">
-          <summary class="iphint" style="cursor:pointer">Настройки генерации · провайдер, мощность, ключ</summary>
+          <summary class="iphint" style="cursor:pointer">Настройки генерации · провайдер, мощность, ключи</summary>
           <div class="iprow">
-            <label>Провайдер<select id="kImgProvider"><option value="auto">auto</option><option value="local">local</option><option value="pollinations">pollinations</option><option value="sd">sd</option><option value="openai">openai</option></select></label>
+            <label>Провайдер<select id="kImgProvider"><option value="auto">auto</option><option value="local">local</option><option value="pollinations">pollinations</option><option value="sd">sd</option><option value="cloudflare">cloudflare</option><option value="openai">openai</option></select></label>
             <label>Мощность<select id="kImgPower"><option value="auto">auto</option><option value="max">max</option><option value="balanced">balanced</option><option value="low">low</option><option value="cpu">cpu</option></select></label>
             <label>Качество<select id="kImgQuality"><option value="auto">auto</option><option value="fast">fast</option><option value="normal">normal</option><option value="high">high</option></select></label>
             <label>Видеопамять, ГБ<select id="kImgVram"><option value="0">авто</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="16">16</option><option value="24">24</option></select></label>
@@ -268,12 +268,15 @@ button{cursor:pointer;background:none;border:0}
             <button type="button" class="ipbtn" id="kImgHwRefresh">Определить видеокарту</button>
           </div>
           <details>
-            <summary class="iphint" style="cursor:pointer">Свой сервер / ключ (как в Карине)</summary>
+            <summary class="iphint" style="cursor:pointer">Свой сервер / Cloudflare / ключи (как в Карине)</summary>
             <div class="iprow">
               <label>Адрес<input id="kImgUrl" placeholder="http://127.0.0.1:7860"></label>
               <label>Модель<input id="kImgModel" placeholder="название модели"></label>
               <label>Ключ<input type="password" id="kImgKey" placeholder="пусто — оставить прежний"></label>
-              <button type="button" class="ipbtn" id="kImgKeyClear">Забыть ключ</button>
+              <label>Cloudflare Account ID<input id="kImgCfAccount" placeholder="Account ID"></label>
+              <label>Cloudflare token<input type="password" id="kImgCfToken" placeholder="пусто — оставить прежний"></label>
+              <label>Модель Cloudflare<input id="kImgCfModel" placeholder="@cf/black-forest-labs/flux-1-schnell"></label>
+              <button type="button" class="ipbtn" id="kImgKeyClear">Забыть ключи</button>
             </div>
           </details>
           <div class="iprow">
@@ -612,7 +615,8 @@ button{cursor:pointer;background:none;border:0}
   const renderKImg=st=>{
     if(!st) return;
     kset('kImgProvider',st.provider||'auto'); kset('kImgUrl',st.url||''); kset('kImgModel',st.model||'');
-    $('#kImgKey').value=''; $('#kImgKeyClear').hidden=!st.has_key;
+    $('#kImgKey').value=''; $('#kImgCfAccount').value=st.account_id||''; $('#kImgCfToken').value=''; kset('kImgCfModel',st.cf_model||'');
+    $('#kImgKeyClear').hidden=!st.has_key&&!st.has_cf_token;
     kcheck('kImgDirector',st.director); kcheck('kImgAsk',st.ask_count); kset('kImgVariants',st.variants||4);
     const pw=st.power||{}, hw=st.hw||{};
     kset('kImgPower',pw.power||'auto'); kset('kImgQuality',pw.quality||'auto');
@@ -648,7 +652,8 @@ button{cursor:pointer;background:none;border:0}
   const saveKImg=async()=>{
     const st=await call('images_set', $('#kImgProvider').value, $('#kImgUrl').value, $('#kImgModel').value, $('#kImgKey').value,
       $('#kImgDirector').checked, +$('#kImgVariants').value||4, $('#kImgAsk').checked,
-      $('#kImgPower').value, $('#kImgQuality').value, +$('#kImgVram').value||0, +$('#kImgThreads').value||0, $('#kImgUnload').value);
+      $('#kImgPower').value, $('#kImgQuality').value, +$('#kImgVram').value||0, +$('#kImgThreads').value||0, $('#kImgUnload').value,
+      $('#kImgCfAccount').value, $('#kImgCfToken').value, $('#kImgCfModel').value);
     if(st) renderKImg(st); return st;
   };
 
@@ -759,7 +764,7 @@ button{cursor:pointer;background:none;border:0}
     const save=$('#kImgSave'); if(save) save.onclick=async()=>{ await saveKImg(); kmsg('Настройки сохранены — та же логика, что в основной Карине'); };
     ['kImgPower','kImgQuality','kImgVram','kImgThreads','kImgUnload'].forEach(id=>{ const e=document.getElementById(id); if(e) e.onchange=()=>saveKImg(); });
     const hw=$('#kImgHwRefresh'); if(hw) hw.onclick=async e=>{ e.target.disabled=true; renderKImg(await call('images_hw_refresh')); e.target.disabled=false; kmsg('Видеокарта определена заново'); };
-    const kc=$('#kImgKeyClear'); if(kc) kc.onclick=async()=>{ renderKImg(await call('images_clear_key')); kmsg('Ключ удалён'); };
+    const kc=$('#kImgKeyClear'); if(kc) kc.onclick=async()=>{ renderKImg(await call('images_clear_key')); kmsg('Ключи удалены'); };
     const tst=$('#kImgTest'); if(tst) tst.onclick=async e=>{ await saveKImg(); e.target.disabled=true; kmsg('Рисую пробную картинку…'); await call('images_test'); };
     const db=$('#kDrawBtn'); if(db) db.onclick=drawImage;
     const dp=$('#kDrawPrompt'); if(dp) dp.onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); drawImage(); } };

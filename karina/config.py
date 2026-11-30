@@ -69,11 +69,13 @@ DEFAULTS: dict = {
     "coder": {"run": True, "max_steps": 16, "plan": True},
     # ECC-цикл в Кодере: план → тест → правка → ревью → проверка. Работает с любой моделью (см. karina/ecc.py).
     "ecc": {"enabled": True},
-    # картинки по запросу: provider — auto (свой сервер, если указан адрес, иначе Pollinations) | pollinations | sd (AUTOMATIC1111 / Forge) | openai (свой сервер с OpenAI API);
-    # url — адрес своего сервера (например http://127.0.0.1:7860), key — ключ (если нужен), model — имя модели (для openai)
+    # картинки по запросу: provider — auto (встроенный → свой сервер → Cloudflare → Pollinations) | pollinations | sd (AUTOMATIC1111 / Forge) | cloudflare (Workers AI, бесплатные нейроны в день) | openai (свой сервер с OpenAI API);
+    # url — адрес своего сервера (например http://127.0.0.1:7860), key — ключ (если нужен), model — имя модели (для openai);
+    # account_id и cf_token — данные Cloudflare Workers AI, cf_model — модель FLUX.1 schnell (бесплатный дневной лимит)
     # мощность рисования (встроенные модели): power — auto (по видеокарте) | max | balanced | low | cpu; quality — auto | fast | normal | high;
     # vram_gb — объём видеопамяти вручную (0 = определить самой); threads — потоки процессора (0 = авто); unload_llm — выгружать текстовую модель из видеопамяти на время рисования: auto | yes | no
-    "images": {"provider": "auto", "url": "", "key": "", "model": "", "local_model": "", "director": True, "variants": 4, "draw_variants": 1, "ask_count": True, "confirm": True, "check": True, "rounds": 3, "hires": True,
+    "images": {"provider": "auto", "url": "", "key": "", "model": "", "local_model": "", "account_id": "", "cf_token": "", "cf_model": "",
+           "director": True, "variants": 4, "draw_variants": 1, "ask_count": True, "confirm": True, "check": True, "rounds": 3, "hires": True,
                "power": "auto", "quality": "auto", "vram_gb": 0, "threads": 0, "unload_llm": "auto"},
     # бесплатные облачные модели (свои ключи): strategy — failover (по порядку, при исчерпании лимита — следующий) | spread (по кругу);
     # order — порядок провайдеров; providers — {id: {"enabled","key","model","url","name"}} (см. cloud.PRESETS)

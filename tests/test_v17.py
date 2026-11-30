@@ -245,6 +245,13 @@ class FakeImageServer:
                     self._send(200, json.dumps({"images": [base64.b64encode(PNG).decode()]}).encode())
                 elif self.path == "/v1/images/generations":
                     self._send(200, json.dumps({"data": [{"b64_json": base64.b64encode(PNG).decode()}]}).encode())
+                elif self.path.startswith("/client/v4/accounts/"):
+                    if "/accounts/bad/" in self.path:
+                        self._send(200, json.dumps({"success": False, "errors": [{"message": "not authorized"}]}).encode())
+                    elif "/accounts/nonjson/" in self.path:
+                        self._send(200, b"<html>bad gateway</html>", "text/html")
+                    else:
+                        self._send(200, json.dumps({"success": True, "result": {"image": base64.b64encode(PNG).decode()}}).encode())
                 else:
                     self._send(404, b"{}")
             def do_GET(self):
@@ -304,6 +311,35 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(ext, "png")
         path, body, auth = [r for r in self.srv.requests if r[0] == "/v1/images/generations"][-1]
         self.assertEqual((auth, body["model"]), ("Bearer sk-test", "flux"))
+
+    def test_cloudflare_workers_ai(self):
+        old = images.CLOUDFLARE_URL
+        try:
+            images.CLOUDFLARE_URL = self.srv.url + "/client/v4/accounts/{account}/ai/run/{model}"
+            c = self.cfg(provider="cloudflare", account_id="acct", cf_token="tok")
+            data, ext, who = images.generate(c, "a cat", (512, 512), seed=7)
+            self.assertEqual((ext, who, data[:4]), ("png", "Cloudflare Workers AI", PNG[:4]))
+            path, body, auth = [r for r in self.srv.requests if "/ai/run/" in r[0]][-1]
+            self.assertEqual(auth, "Bearer tok")
+            self.assertEqual((body["prompt"], body["seed"], body["steps"]), ("a cat", 7, 4))
+            self.assertIn("flux-1-schnell", path)
+            self.assertIn("cloudflare", images.chain(self.cfg(provider="auto", account_id="acct", cf_token="tok")))
+        finally:
+            images.CLOUDFLARE_URL = old
+
+    def test_cloudflare_errors_are_explained(self):
+        old = images.CLOUDFLARE_URL
+        try:
+            images.CLOUDFLARE_URL = self.srv.url + "/client/v4/accounts/{account}/ai/run/{model}"
+            for account, text in (("bad", "not authorized"), ("nonjson", "не JSON")):
+                with self.assertRaises(images.ImageError) as cm:
+                    images.generate(self.cfg(provider="cloudflare", account_id=account, cf_token="tok"), "a cat")
+                self.assertIn(text, str(cm.exception))
+            with self.assertRaises(images.ImageError) as cm:
+                images.generate(self.cfg(provider="cloudflare"), "a cat")
+            self.assertIn("Account ID", str(cm.exception))
+        finally:
+            images.CLOUDFLARE_URL = old
 
     def test_pollinations_with_fallback_and_html_rejected(self):
         old = images.POLLINATIONS_URLS

@@ -783,7 +783,8 @@
   function renderImg(st) {
     if (!st) return;
     $('#imgProvider').value = st.provider; $('#imgUrl').value = st.url || ''; $('#imgModel').value = st.model || ''; $('#imgKey').value = '';
-    $('#imgKeyClear').hidden = !st.has_key;
+    $('#imgCfAccount').value = st.account_id || ''; $('#imgCfToken').value = ''; $('#imgCfModel').value = st.cf_model || '';
+    $('#imgKeyClear').hidden = !st.has_key && !st.has_cf_token;
     $('#imgDirector').checked = st.director !== false; $('#imgAsk').checked = st.ask_count !== false; $('#imgVariants').value = String(st.variants || 4);
     renderPower(st);
     renderLimg(st);
@@ -837,10 +838,10 @@
     lab.textContent = (ev.stage === 'engine' ? 'Движок: ' : 'Модель: ') + dlLine('i:' + ev.id + ev.stage, ev);
   }
   async function loadImg() { renderImg(await call('images_state')); }
-  $('#imgSave').onclick = async () => { const st = await call('images_set', $('#imgProvider').value, $('#imgUrl').value, $('#imgModel').value, $('#imgKey').value, $('#imgDirector').checked, +$('#imgVariants').value, $('#imgAsk').checked, $('#imgPower').value, $('#imgQuality').value, +$('#imgVramGb').value, +$('#imgThreads').value || 0, $('#imgUnload').value); renderImg(st); flash($('#imgMsg'), 'Сохранено'); };
+  $('#imgSave').onclick = async () => { const st = await call('images_set', $('#imgProvider').value, $('#imgUrl').value, $('#imgModel').value, $('#imgKey').value, $('#imgDirector').checked, +$('#imgVariants').value, $('#imgAsk').checked, $('#imgPower').value, $('#imgQuality').value, +$('#imgVramGb').value, +$('#imgThreads').value || 0, $('#imgUnload').value, $('#imgCfAccount').value, $('#imgCfToken').value, $('#imgCfModel').value); renderImg(st); flash($('#imgMsg'), 'Сохранено'); };
   $('#imgHwRefresh').onclick = async () => { $('#imgHwRefresh').disabled = true; renderImg(await call('images_hw_refresh')); $('#imgHwRefresh').disabled = false; flash($('#imgMsg'), 'Видеокарта определена заново'); };
   ['#imgPower', '#imgQuality', '#imgVramGb', '#imgThreads', '#imgUnload'].forEach(id => { $(id).onchange = () => $('#imgSave').onclick(); });   // мощность применяется сразу
-  $('#imgKeyClear').onclick = async () => { renderImg(await call('images_clear_key')); flash($('#imgMsg'), 'Ключ удалён'); };
+  $('#imgKeyClear').onclick = async () => { renderImg(await call('images_clear_key')); flash($('#imgMsg'), 'Ключи удалены'); };
   $('#imgTest').onclick = async () => { await $('#imgSave').onclick(); $('#imgTest').disabled = true; $('#imgMsg').classList.remove('err'); $('#imgMsg').textContent = 'Рисую пробную картинку…'; call('images_test'); };
 
   // ---------- обновления ----------
