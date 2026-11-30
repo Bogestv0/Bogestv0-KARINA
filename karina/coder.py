@@ -17,7 +17,7 @@
 from __future__ import annotations
 import datetime, difflib, os, re, shlex, shutil, subprocess, sys, threading, time, uuid, zipfile
 from pathlib import Path
-from . import archives, ecc as eccmod, eccsec as eccsecmod, files as filesmod, prompts, websearch
+from . import archives, checkpoints, ecc as eccmod, eccsec as eccsecmod, files as filesmod, projectnotes, projectreport, projectrules, prompts, websearch
 from .engine import EngineError
 from .textutil import FEMALE
 
@@ -52,7 +52,7 @@ class CoderError(Exception):
 
 
 # ---------------------------------------------------------------- разбор ответа модели
-_CMDS = "ЗАПИСАТЬ|WRITE|ПРАВИТЬ|EDIT|ЧИТАТЬ|READ|НАЙТИ|FIND|ЗАПУСТИТЬ|RUN|ИСКАТЬ|SEARCH|ОТКРЫТЬ|OPEN|ПЛАН|PLAN|ГОТОВО|DONE"
+_CMDS = "ЗАПИСАТЬ|WRITE|ПРАВИТЬ|EDIT|ЧИТАТЬ|READ|НАЙТИ|FIND|ЗАПУСТИТЬ|RUN|ИСКАТЬ|SEARCH|ОТКРЫТЬ|OPEN|ЗАПОМНИТЬ|REMEMBER|ЗАДАЧИ|TASKS|ПЛАН|PLAN|ГОТОВО|DONE"
 _TAG = r"\[\[\s*{}\s*(?::\s*(?P<arg>[^\]\n]{{0,300}}?))?\s*\]\]"
 _STOP = r"(?=\[\[\s*(?:" + _CMDS + r")\b)"
 
@@ -68,6 +68,8 @@ _FIND = re.compile(_TAG.format(r"(?:НАЙТИ|FIND)"), re.I)
 _RUN = re.compile(_TAG.format(r"(?:ЗАПУСТИТЬ|RUN)"), re.I)
 _WEBQ = re.compile(_TAG.format(r"(?:ИСКАТЬ|SEARCH)"), re.I)
 _WEBOPEN = re.compile(_TAG.format(r"(?:ОТКРЫТЬ|OPEN)"), re.I)
+_REMEMBER = re.compile(_TAG.format(r"(?:ЗАПОМНИТЬ|REMEMBER)"), re.I)
+_TASKS = _block("ЗАДАЧИ|TASKS")
 _DONE = re.compile(r"\[\[\s*(?:ГОТОВО|DONE)\s*\]\](?P<body>.*?)(?:\[\[\s*/\s*(?:ГОТОВО|DONE)\s*\]\]|\Z)", re.S | re.I)
 _PLAN = re.compile(r"\[\[\s*(?:ПЛАН|PLAN)\s*\]\](?P<body>.*?)(?:\[\[\s*/\s*(?:ПЛАН|PLAN)\s*\]\]|\Z)", re.S | re.I)
 _ANY = re.compile(r"\[\[\s*/?\s*(?:" + _CMDS + r")\b[^\]]*\]\]", re.I)
@@ -81,18 +83,32 @@ def _unfence(body: str) -> str:
     return (m.group(1) if m else b).rstrip() + "\n"
 
 
+def _parse_tasks(body: str) -> list[dict]:
+    """Разбор блока [[ЗАДАЧИ]]: строки «[x] сделано» / «[ ] в работе» → данные для галочек в окне."""
+    out: list[dict] = []
+    for ln in (body or "").splitlines():
+        s = ln.strip().lstrip("-*•").strip()
+        s = re.sub(r"^\d+[.)]\s*", "", s).strip()
+        m = re.match(r"^\[([ xX✓✔])\]\s*(.*)$", s)
+        if m:
+            out.append({"done": m.group(1).lower() in ("x", "✓", "✔"), "text": m.group(2).strip()[:200]})
+    return out[:20]
+
+
 def parse(text: str) -> dict:
     """→ {'say': текст без команд, 'actions': [(вид, аргумент, тело)], 'done': итог или None, 'plan': план или None,
-    'review': ревью ECC или None, 'verify': проверка ECC или None}. Команды — в порядке появления.
-    Виды: write, edit, read, find, run, search (интернет), open (страница из интернета)."""
+    'review': ревью ECC или None, 'verify': проверка ECC или None, 'tasks': список задач для чек-листа}.
+    Команды — в порядке появления. Виды: write, edit, read, find, run, search (интернет), open (страница из интернета)."""
     text, ecc = eccmod.extract(text)
+    tm = _TASKS.search(text)
+    tasks = _parse_tasks(tm["body"]) if tm else []
     acts: list[tuple[int, str, str, str]] = []
     clean = lambda a: (a or "").strip().strip("\"'«»`")
     for m in _WRITE.finditer(text):
         acts.append((m.start(), "write", clean(m["arg"]), _unfence(m["body"])))
     for m in _EDIT.finditer(text):
         acts.append((m.start(), "edit", clean(m["arg"]), m["body"]))
-    for rx, kind in ((_READ, "read"), (_FIND, "find"), (_WEBQ, "search"), (_WEBOPEN, "open")):
+    for rx, kind in ((_READ, "read"), (_FIND, "find"), (_WEBQ, "search"), (_WEBOPEN, "open"), (_REMEMBER, "remember")):
         for m in rx.finditer(text):
             acts.append((m.start(), kind, clean(m["arg"]), ""))
     for m in _RUN.finditer(text):
@@ -102,13 +118,13 @@ def parse(text: str) -> dict:
     pl = _PLAN.search(text)
     plan = pl["body"].strip() if pl and pl["body"].strip() else None
     acts.sort(key=lambda a: a[0])
-    say = _PLAN.sub("", _DONE.sub("", _EDIT.sub("", _WRITE.sub("", text))))
-    for rx in (_RUN, _FIND, _READ, _WEBQ, _WEBOPEN):
+    say = _TASKS.sub("", _PLAN.sub("", _DONE.sub("", _EDIT.sub("", _WRITE.sub("", text)))))
+    for rx in (_RUN, _FIND, _READ, _WEBQ, _WEBOPEN, _REMEMBER):
         say = rx.sub("", say)
     say = _ANY.sub("", say)
     say = re.sub(r"\n{3,}", "\n\n", say).strip()
     return {"say": say, "actions": [(k, a, b) for _, k, a, b in acts], "done": done, "plan": plan,
-            "review": ecc["review"], "verify": ecc["verify"]}
+            "review": ecc["review"], "verify": ecc["verify"], "tasks": tasks}
 
 
 def live_view(partial: str) -> dict:
@@ -271,6 +287,75 @@ class Workspace:
                 break
         return "\n".join(hits) if hits else f"«{query}» в проекте не найдено"
 
+    @staticmethod
+    def _backup_key(rel: str) -> str:
+        """Имя копии из относительного пути. Не используем resolve(): на Windows он даёт короткие имена папок."""
+        return "__".join(p for p in str(rel).replace("\\", "/").split("/") if p not in ("", "."))
+
+    def backup(self, rel: str) -> bool:
+        """Сохранить прежнюю версию файла перед записью/правкой — для кнопки «Откатить»."""
+        try:
+            p = self.safe(rel)
+            if not p.is_file():
+                return False
+            key = self._backup_key(rel)
+            b = self.root / ".karina" / "backups" / (key + ".bak")
+            b.parent.mkdir(parents=True, exist_ok=True)
+            b.write_bytes(p.read_bytes())
+            return True
+        except (OSError, CoderError):
+            return False
+
+    @staticmethod
+    def _atomic(p: Path, text: str, *, newline: str = "\n") -> None:
+        """Сначала пишем рядом, потом меняем местами: при сбое старый файл остаётся целым."""
+        tmp = p.with_name("." + p.name + ".karina-tmp")
+        try:
+            tmp.write_text(text, encoding="utf-8", newline=newline)
+            os.replace(tmp, p)
+        finally:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+
+    def restore(self, rel: str) -> bool:
+        """Вернуть последнюю сохранённую версию файла."""
+        try:
+            self.safe(rel)
+            key = self._backup_key(rel)
+            b = self.root / ".karina" / "backups" / (key + ".bak")
+            if not b.is_file():
+                return False
+            p = self.safe(rel, for_write=True)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            self._atomic(p, b.read_text(encoding="utf-8"))
+            return True
+        except (OSError, CoderError):
+            return False
+
+    def diff(self, rel: str) -> str:
+        """Что именно изменилось в файле: - старые строки / + новые. Копию делаем перед каждой правкой."""
+        try:
+            p = self.safe(rel)
+            b = self.root / ".karina" / "backups" / (self._backup_key(rel) + ".bak")
+            if not b.is_file() or not p.is_file():
+                return ""
+            old = b.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+            cur = read_text(p)
+            if cur is None:
+                return ""
+            cur = cur.replace("\r\n", "\n")
+            lines = list(difflib.unified_diff(old.split("\n"), cur.split("\n"),
+                                              fromfile="a/" + rel, tofile="b/" + rel, lineterm="", n=2))
+            if not lines:
+                return "(отличий от сохранённой копии нет)"
+            text = "\n".join(lines[:400])
+            return text + ("\n… (diff обрезан)" if len(lines) > 400 else "")
+        except (OSError, CoderError):
+            return ""
+
     def write(self, rel: str, body: str) -> int:
         if len(body) > MAX_WRITE_CHARS:
             raise CoderError("содержимое слишком большое")
@@ -278,7 +363,8 @@ class Workspace:
         if not p.exists() and len(self.listing()) >= MAX_PROJECT_FILES:
             raise CoderError(f"в проекте уже {MAX_PROJECT_FILES} файлов — больше создавать нельзя")
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(body, encoding="utf-8", newline="\n")
+        self.backup(rel)
+        self._atomic(p, body)
         return len(body)
 
     @staticmethod
@@ -350,7 +436,8 @@ class Workspace:
             cur = self._apply_hunk(cur, h["old"].replace("\r\n", "\n"), h["new"].replace("\r\n", "\n"), i)
         if len(cur) > MAX_WRITE_CHARS:
             raise CoderError("файл после правки слишком большой")
-        p.write_text(cur.replace("\n", "\r\n") if crlf else cur, encoding="utf-8", newline="")
+        self.backup(rel)
+        self._atomic(p, cur.replace("\n", "\r\n") if crlf else cur, newline="")
         return len(hunks)
 
     # ---- что изменилось ----
@@ -747,7 +834,7 @@ def system_prompt(can_run: bool, run_note: str = "", phase: str = "execute", ecc
     if phase == "plan":
         return prompts.fill(prompts.CODER_PLAN_HEAD, female=FEMALE) + prompts.forbidden_block(prompts.FORBIDDEN_ALL, prompts.FORBIDDEN_CODER)
     run = prompts.CODER_RUN_ON if can_run else prompts.fill(prompts.CODER_RUN_OFF, note=(" (" + run_note + ")") if run_note else "")
-    return (prompts.fill(prompts.CODER_HEAD, female=FEMALE, run=run) + prompts.CODER_RULES
+    return (prompts.fill(prompts.CODER_HEAD, female=FEMALE, run=run) + prompts.CODER_RULES + prompts.CODER_TASKS
             + (eccmod.SYSTEM if ecc else "")
             + prompts.forbidden_block(prompts.FORBIDDEN_ALL, prompts.FORBIDDEN_CODER))
 
@@ -803,6 +890,15 @@ def first_message(task: str, ws: Workspace, copied: list[str], context: str = ""
     parts = []
     if context:
         parts += ["Предыдущая переписка с пользователем (для контекста):\n" + context[-int(budget * 0.1):], ""]
+    rules = projectrules.load(ws.root)
+    if rules:
+        parts += ["Правила пользователя для этого проекта (главнее заметок Карины — соблюдай их даже в новом чате):\n" + rules, ""]
+    notes = projectnotes.load(ws.root)
+    if notes:
+        parts += ["Договорённости по этому проекту из прошлых разговоров (учитывай их, если задача их не отменяет; при расхождении главнее правила пользователя):\n" + notes, ""]
+    last_run = projectreport.summary(ws.root)
+    if last_run:
+        parts += ["Последний прогон Кодера в этом проекте: " + last_run, ""]
     if resumed:
         parts += ["Это ПРОДОЛЖЕНИЕ работы над уже существующим проектом: файлы лежат в папке проекта, прочитай нужные командой [[ЧИТАТЬ: путь]] и вноси правки в них.", ""]
     parts += [f"Задача:\n{task.strip()[:int(budget * 0.25)]}", ""]
@@ -934,7 +1030,7 @@ class CoderService:
         return {"read": sorted(read_paths)[:80], "unread": unread[:80], "total_files": len(allf)}
 
     def _web_search(self, q: str) -> str:
-        res, name = self.web.search(q, 6, self._stop)
+        res, name = self.web.search(q, 6, self._stop, code=True)
         lines = [f"{k}. {r.get('title', '')[:120]} — {r['url']}\n   {(r.get('snippet') or '')[:260]}" for k, r in enumerate(res, 1)]
         return f"Результаты поиска «{q}» ({name}). Чтобы прочитать страницу — [[ОТКРЫТЬ: адрес]]:\n" + "\n".join(lines)
 
@@ -964,9 +1060,13 @@ class CoderService:
         ecc_seen: dict[str, str] = {}
         stats = {"writes": 0, "runs": 0, "last_run": None, "dirty": False, "web": 0}      # last_run: код возврата последнего запуска; dirty: после него файлы менялись
         before = ws.snapshot()                                                           # «до»: с этим сравним, что именно изменила Карина
+        checkpoint_id = checkpoints.create(ws.root, list(before), task) if not planning else ""
         touched: set[str] = set()
         read_paths: set[str] = set()                                                   # какие файлы реально прочитаны (для честного ответа «ты всё посмотрела?»)
+        last_tasks: list[dict] = []
         self._say("start", f"Проект: {ws.root.name}" + (f" · отвечает: {choice.label}" if choice.label else ""), project=ws.root.name)
+        if checkpoint_id:
+            self._say("checkpoint", "✦ Снимок проекта до задачи сохранён — можно откатить весь прогон", cid=checkpoint_id)
         for w in warns:
             self._say("warn", w)
         try:
@@ -994,6 +1094,11 @@ class CoderService:
                 if self._stop.is_set():
                     break
                 p = parse(reply)
+                if p["tasks"]:
+                    signature = [(t["done"], t["text"]) for t in p["tasks"]]
+                    if signature != [(t["done"], t["text"]) for t in last_tasks]:
+                        last_tasks = p["tasks"]
+                        self._say("tasks", "Ход работы · список задач", items=last_tasks)
                 for entry in eccmod.activity(p.get("review"), p.get("verify")):
                     key = entry["stage"]
                     if key not in ecc_seen:
@@ -1006,7 +1111,7 @@ class CoderService:
                     if self._stop.is_set():
                         break
                     try:
-                        if planning and kind in ("write", "edit", "run"):
+                        if planning and kind in ("write", "edit", "run", "remember"):
                             raise CoderError("сейчас режим плана: ничего не записывается и не запускается — сначала напиши [[ПЛАН]], пользователь его подтвердит")
                         if kind == "write":
                             n = ws.write(arg, body)
@@ -1031,6 +1136,12 @@ class CoderService:
                             found = ws.find(arg)
                             self._say("find", f"Ищу «{arg}»", query=arg, output=found[:1500])
                             results.append(f"Поиск «{arg}»:\n{found}")
+                        elif kind == "remember":
+                            if projectnotes.add(ws.root, arg):
+                                self._say("ecc", "🧠 Запомнила: " + arg[:200], stage="remember", output=arg)
+                                results.append("✔ Запомнила для этого проекта: " + arg[:200])
+                            else:
+                                results.append("Запись пустая или уже есть в заметках: " + arg[:200])
                         elif kind in ("search", "open"):
                             if not web:
                                 raise CoderError("поиск в интернете выключен пользователем")
@@ -1125,7 +1236,8 @@ class CoderService:
             plan_out = ""
         if planning and plan_out and not error:                                  # план готов: ничего не менялось, ждём подтверждения
             done = {"type": "coder_done", "phase": "plan", "project": ws.root.name, "plan": plan_out, "summary": "", "error": "", "verdict": "",
-                    "files": [], "zip": "", "ok": True, "changes": [], "deliver": [], **self._read_stats(ws, read_paths)}
+                    "files": [], "zip": "", "ok": True, "changes": [], "deliver": [], "checkpoint": checkpoint_id, "tasks": last_tasks,
+                    **self._read_stats(ws, read_paths)}
             self.last = {"project": ws.root.name, "folder": str(ws.root), "result": done}
             sink_ = self._sink
             self._busy.release()
@@ -1165,8 +1277,17 @@ class CoderService:
                 zip_name = ws.zip().name
             except Exception:
                 pass
+        rstats = self._read_stats(ws, read_paths)
+        unread_note = ""
+        if (stats["writes"] or changes) and rstats["unread"]:
+            shown = ", ".join(rstats["unread"][:5]) + (" и др." if len(rstats["unread"]) > 5 else "")
+            unread_note = "Не открывала файлы: " + shown + ". Если они важны — скажите, дочитаю."
+            self._say("ecc", "👀 " + unread_note, stage="unread", output="\n".join(rstats["unread"]))
+        projectreport.write(ws.root, verdict=verdict, changes=changes, read=rstats["read"], unread=rstats["unread"],
+                            ecc=ecc_seen, security=ecc_seen.get("security", ""), summary=task)
         done = {"type": "coder_done", "phase": "execute", "project": ws.root.name, "summary": summary, "error": error, "verdict": verdict,
-                "files": files, "zip": zip_name, "changes": changes, "deliver": deliver, **self._read_stats(ws, read_paths),
+                "files": files, "zip": zip_name, "changes": changes, "deliver": deliver, **rstats, "unread_note": unread_note,
+                "checkpoint": checkpoint_id, "tasks": last_tasks,
                 "ecc": ecc_seen, "ok": (not error) and stats["last_run"] == 0 and not stats["dirty"]}
         self.last = {"project": ws.root.name, "folder": str(ws.root), "result": done}
         sink_ = self._sink

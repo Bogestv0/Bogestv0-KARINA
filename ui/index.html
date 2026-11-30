@@ -260,6 +260,19 @@
     <p class="muted small">Начинайте с имени: «<span class="nm">Карина</span>, …». После ответа можно говорить без имени в течение нескольких секунд.</p>
     <div class="cmd-grid" id="cmdList"></div>
   </div>
+  <div class="card" id="receptCard">
+    <div class="eyebrow">Рецепты /имя</div>
+    <p class="muted small">Вместо длинного промпта напишите в чате <code>/review</code>, <code>/тест</code> или свой рецепт. Кнопка ниже подставляет готовую инструкцию в поле чата.</p>
+    <div class="list" id="receptList"><div class="muted small">Загружаю…</div></div>
+    <details>
+      <summary class="muted small" style="cursor:pointer">Новый рецепт</summary>
+      <form class="form" id="receptForm" style="margin-top:10px">
+        <label>Имя (без пробелов)<input name="name" placeholder="review" pattern="[A-Za-zА-Яа-яЁё0-9_-]{1,40}" required></label>
+        <label>Инструкция<textarea name="text" rows="4" placeholder="Что именно сделать: прочитать …, проверить …, написать итог …" required></textarea></label>
+        <div class="form-actions"><button class="btn primary" type="submit">Сохранить рецепт</button><span class="msg" id="receptMsg"></span></div>
+      </form>
+    </details>
+  </div>
   <div class="card">
     <div class="eyebrow">Свои команды</div>
     <p class="muted small">Привяжите фразу к действию: запуск программы, сочетание клавиш, ссылка, запрос к локальному API вашей программы.</p>
@@ -290,6 +303,29 @@
     <div class="eyebrow">Мозг Карины</div>
     <div class="list" id="brainList"></div>
     <div class="form-actions"><button class="btn" type="button" id="brainToCloud">Ключи и облачные модели: вкладка «Облако» →</button></div>
+  </div>
+  <div class="card" id="eccCard">
+    <div class="eyebrow">Кодер · ECC</div>
+    <div class="form">
+      <label class="switch"><input type="checkbox" id="eccEnabled"><span class="sw"></span><span>Подробная работа над кодом: план, проверка, ревью, безопасность и честный итог</span></label>
+      <p class="muted small" id="eccNote">Одинаково для локальной модели, Claude, облака и OpenCode.</p>
+    </div>
+  </div>
+  <div class="card" id="eccCard">
+    <div class="eyebrow">Кодер · ECC</div>
+    <div class="form">
+      <label class="switch"><input type="checkbox" id="eccEnabled"><span class="sw"></span><span>Подробная работа над кодом: план, проверка, ревью, безопасность и честный итог</span></label>
+      <p class="muted small" id="eccNote">Одинаково для локальной модели, Claude, облака и OpenCode.</p>
+    </div>
+  </div>
+  <div class="card" id="rulesCard">
+    <div class="eyebrow">Правила проекта</div>
+    <p class="muted small">Напишите свои правила сюда — Карина читает их в каждом новом чате по этому проекту. Это важнее её собственной памяти.</p>
+    <div class="form">
+      <label>Проект<select id="rulesProject"></select></label>
+      <label>Правила<textarea id="rulesText" rows="5" placeholder="Тесты только через pytest.&#10;Не менять публичный API без спроса."></textarea></label>
+      <div class="form-actions"><button class="btn primary" type="button" id="rulesSave">Сохранить правила</button><span class="msg" id="rulesMsg"></span></div>
+    </div>
   </div>
   <div class="card" id="imgCard">
     <div class="eyebrow">Картинки</div>

@@ -90,7 +90,7 @@ class Loop(unittest.TestCase):
         self.assertEqual(done["ecc"]["review"], "Всё минимально.")
         self.assertEqual(done["ecc"]["verify"], "python a.py: 1")
         self.assertIn("security", done["ecc"])
-        self.assertEqual([e.get("stage") for e in events if e.get("kind") == "ecc"], ["review", "verify", "security"])
+        self.assertEqual([e.get("stage") for e in events if e.get("kind") == "ecc"], ["review", "verify", "security", "unread"])
         self.assertNotIn("[[РЕВЬЮ]]", done["summary"])
         self.assertIn("ECC-цикл KARINA", model.seen[0][0]["content"])   # правила получила любая модель
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import datetime, json, random, re, threading, time, uuid
 from pathlib import Path
-from . import coder as codermod, files as filesmod, images as imagesmod, imgcheck, imgdirector, imgflow, imgpower, imgslots, localimg, net, prompts, research, websearch
+from . import coder as codermod, files as filesmod, images as imagesmod, imgcheck, imgdirector, imgflow, imgpower, imgslots, localimg, net, prompts, recepts as receptmod, research, websearch
 from .brain import Brain, BrainUnavailable
 from .config import DATA
 from .engine import EngineError
@@ -329,6 +329,9 @@ class ChatService:
         """Кодер ведёт задачу прямо в этом диалоге. Ход работы — лента действий (что сказала, что записала, что запустила и что получилось),
         она приходит в окно событиями chat_activity и сохраняется вместе с ответом; итог приходит текстом ответа.
         → (текст ответа, ошибка, лента действий)."""
+        if self.coder and hasattr(self.coder, "project_dir"):
+            pdir = self.coder.project_dir(chat.get("project", ""))
+            text = receptmod.expand(text, pdir)          # /review, /тест … — короткий вызов сохранённой инструкции
         cid = chat["id"]
         log: list[dict] = []
         done: dict = {}
@@ -364,7 +367,7 @@ class ChatService:
                 if think[0] is not None:
                     update(think[0], say=ev.get("say", ""), doing=ev.get("doing", ""))
                 return
-            if k in ("say", "write", "read", "find", "run", "result", "warn", "ecc"):
+            if k in ("say", "write", "read", "find", "run", "result", "warn", "ecc", "tasks"):
                 finish_think()
             if k == "say":
                 push({"k": "say", "text": t[:1500]})
@@ -386,6 +389,10 @@ class ChatService:
                 push({"k": "warn", "text": t})
             elif k == "ecc":
                 push({"k": "ecc", "text": t, "stage": ev.get("stage", ""), "output": (ev.get("output") or "")[:1500]})
+            elif k == "tasks":
+                push({"k": "tasks", "text": t, "items": (ev.get("items") or [])[:20]})
+            elif k == "checkpoint":
+                push({"k": "ecc", "text": t, "stage": "checkpoint", "output": ev.get("cid", "")})
             elif k == "start":
                 push({"k": "start", "text": t})
             if k in ("step", "start", "run", "ecc"):
@@ -433,9 +440,16 @@ class ChatService:
         if ecc:
             marks = " · ".join(("✔" if ecc.get(k) else "—") + " " + lbl for k, lbl in (("review", "ревью"), ("verify", "проверка"), ("security", "безопасность")))
             parts.append("🧩 **ECC-цикл:** " + marks)
+        tasks = done.get("tasks") or []
+        if tasks:
+            left = [x.get("text", "") for x in tasks if not x.get("done")]
+            parts.append("📌 **Ход работы:** " + str(len(tasks) - len(left)) + " из " + str(len(tasks)) +
+                         " пунктов закрыто" + ("; осталось: " + ", ".join(left[:4]) if left else "") + ".")
         changes = done.get("changes") or []
         if changes:                                       # список считает программа по настоящему сравнению файлов, а не модель
             parts.append("**Что изменилось в файлах:**\n" + "\n".join(self._change_line(c) for c in changes[:40]) + (f"\n• … и ещё {len(changes) - 40}" if len(changes) > 40 else ""))
+        if done.get("unread_note"):
+            parts.append("👀 " + done["unread_note"])
         deliver = done.get("deliver") or []
         if deliver:
             parts.append("📦 **Готово для вас** (в папке проекта «Готово»):\n" + "\n".join(f"• `{d['name']}`" for d in deliver))
@@ -443,7 +457,7 @@ class ChatService:
             parts.append(f"📦 Всё одним архивом: `{done['zip']}` (рядом с папкой проекта).")
         files = done.get("files") or []
         parts.append("Можно писать дальше в этом же чате: «добавь…», «исправь…» — я продолжу в этом проекте." if files else "")
-        reply["project"] = {"name": name, "zip": done.get("zip", ""), "ok": bool(done.get("ok")), "files": files[:60], "deliver": deliver[:20], "changes": changes[:60]}
+        reply["project"] = {"name": name, "zip": done.get("zip", ""), "ok": bool(done.get("ok")), "files": files[:60], "deliver": deliver[:20], "changes": changes[:60], "checkpoint": done.get("checkpoint", "")}
         return "\n\n".join(x for x in parts if x), err, log
 
     @staticmethod

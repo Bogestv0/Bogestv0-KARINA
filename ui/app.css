@@ -346,6 +346,11 @@ main:has(#tab-chat.on){overflow:hidden}
 .a-say{line-height:1.5} .a-say p{margin:0 0 4px}
 .a-line{color:var(--muted);font-size:12.5px} .a-line.warn{color:var(--warn)}
 .ecc-step{display:flex;align-items:flex-start;gap:7px} .ecc-badge{flex:none;padding:1px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--surface-2);font:700 10px/1.5 var(--f-mono,monospace);color:var(--accent)}
+.a-tasks{display:grid;gap:4px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.a-tasks-h{font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.a-task{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:12.5px;line-height:1.5}
+.a-task b{flex:none;width:16px;height:16px;border:1px solid var(--line2);border-radius:50%;display:grid;place-items:center;font-size:10px}
+.a-task.on{color:var(--fg)} .a-task.on b{border-color:var(--green);color:var(--green);background:var(--green-s)}
 .a-tool{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);overflow:hidden}
 .a-tool>summary{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;list-style:none;min-width:0}
 .a-tool>summary::-webkit-details-marker{display:none}

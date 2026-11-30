@@ -1194,6 +1194,98 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
+    def project_restore_file(self, project: str, rel: str):
+        """Откатить файл к версии перед последней правкой Карины."""
+        try:
+            from .coder import Workspace
+            d = self.assistant.coder.project_dir(str(project))
+            if not d:
+                return {"ok": False, "error": "проект не найден"}
+            ok = Workspace(d).restore(str(rel))
+            return {"ok": ok, "error": "" if ok else "нет сохранённой версии — откатывать нечего"}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def _project_dir_any(self, project: str = ""):
+        """Папка проекта по имени; если имя не задано — последний проект, над которым работал Кодер."""
+        d = self.assistant.coder.project_dir(str(project or ""))
+        if d:
+            return d
+        name = (getattr(self.assistant.coder, "last", {}) or {}).get("project", "")
+        return self.assistant.coder.project_dir(str(name)) if name else None
+
+    def project_diff(self, project: str, rel: str):
+        """Разница «было → стало» по копии, сохранённой перед правкой."""
+        try:
+            from .coder import Workspace
+            d = self.assistant.coder.project_dir(str(project))
+            if not d:
+                return {"ok": False, "error": "проект не найден"}
+            text = Workspace(d).diff(str(rel))
+            return {"ok": True, "text": text} if text else {"ok": False, "error": "копии нет — покажу файл целиком"}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def project_restore_all(self, project: str, cid: str = ""):
+        """Откатить весь прогон к снимку, сделанному до задачи."""
+        try:
+            from . import checkpoints
+            d = self.assistant.coder.project_dir(str(project))
+            if not d:
+                return {"ok": False, "error": "проект не найден"}
+            r = checkpoints.restore(d, str(cid or ""))
+            return {"ok": bool(r.get("ok")), "error": r.get("error", ""),
+                    "restored": len(r.get("files", [])), "removed": len(r.get("removed", []))}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def project_rules_get(self, project: str = ""):
+        try:
+            from . import projectrules
+            d = self._project_dir_any(str(project))
+            return {"ok": True, "text": projectrules.load(d) if d else "", "project": d.name if d else ""}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def project_rules_set(self, project: str = "", text: str = ""):
+        """Сохранить правила проекта в скрытой папке .karina."""
+        try:
+            from . import projectrules
+            d = self._project_dir_any(str(project))
+            if not d:
+                return {"ok": False, "error": "проект не найден"}
+            ok = projectrules.save(d, str(text))
+            return {"ok": ok, "error": "" if ok else "не удалось записать правила"}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def recept_list(self, project: str = ""):
+        try:
+            from . import recepts
+            d = self._project_dir_any(str(project))
+            return {"ok": True, "items": recepts.list_all(d), "project": d.name if d else ""}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def recept_text(self, project: str = "", name: str = ""):
+        try:
+            from . import recepts
+            d = self._project_dir_any(str(project))
+            return {"ok": True, "text": recepts.body(d, str(name))}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def recept_save(self, project: str = "", name: str = "", text: str = ""):
+        try:
+            from . import recepts
+            d = self._project_dir_any(str(project))
+            if not d:
+                return {"ok": False, "error": "проект не найден"}
+            ok, err = recepts.save(d, str(name), str(text))
+            return {"ok": ok, "error": err}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
     def project_reveal_file(self, project: str, rel: str):
         try:
             self.assistant.coder.reveal_file(str(project), str(rel))

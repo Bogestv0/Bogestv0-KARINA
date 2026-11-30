@@ -128,6 +128,44 @@ class T(unittest.TestCase):
             ws.search("q", 5, providers=(("P1", bad), ("P2", empty)))
         self.assertIn("капча", str(c.exception))
 
+    def test_code_sources_parse(self):
+        so = '{"items":[{"title":"Python &lt;b&gt;ошибка&lt;/b&gt;","link":"https://stackoverflow.com/q/1","body":"<p>Нужно else</p>"}]}'
+        r = ws.parse_stackoverflow(so)
+        self.assertEqual(r[0]["url"], "https://stackoverflow.com/q/1")
+        self.assertEqual(r[0]["title"], "Python ошибка — StackOverflow")
+        self.assertEqual(r[0]["snippet"], "Нужно else")
+        gh = '{"items":[{"title":"Баг в библиотеке","html_url":"https://github.com/o/r/issues/2","body":"Ошибка при вызове"}]}'
+        g = ws.parse_github(gh)
+        self.assertEqual(g[0]["url"], "https://github.com/o/r/issues/2")
+        self.assertEqual(g[0]["snippet"], "Ошибка при вызове")
+        for fn in (ws.parse_stackoverflow, ws.parse_github):
+            with self.assertRaises(ws.SearchError):
+                fn("не json")
+
+    def test_code_search_tries_programmer_sites_first(self):
+        orig = ws.http_get
+        calls = []
+        def fake(url, **kw):
+            calls.append(url)
+            if "stackexchange" in url:
+                return url, "application/json", b'{"items":[]}'
+            if "api.github.com" in url:
+                return url, "application/json", ('{"items":[{"title":"Найдено","html_url":"https://github.com/o/r/issues/9","body":"решение"}]}').encode()
+            raise AssertionError("обычный поиск не должен вызываться, пока есть ответ")
+        ws.http_get = fake
+        try:
+            res, name = ws.search("ошибка", 5, code=True)
+        finally:
+            ws.http_get = orig
+        self.assertEqual(name, "GitHub")
+        self.assertEqual(res[0]["url"], "https://github.com/o/r/issues/9")
+        self.assertEqual(len(calls), 2)
+        self.assertIn("site=stackoverflow", calls[0])
+        self.assertIn("search/issues", calls[1])
+        # без code=True программистские API не трогаем — обычного поиска достаточно
+        res, name = ws.search("погода", 5, providers=(("P", lambda q, n, s: [{"url": "https://a.ru/x", "title": "A", "snippet": ""}]),))
+        self.assertEqual(name, "P")
+
 
 if __name__ == "__main__":
     unittest.main()

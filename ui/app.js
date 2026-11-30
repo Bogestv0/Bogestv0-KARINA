@@ -35,8 +35,8 @@
     $$('#tabs button').forEach(x => x.classList.toggle('on', x === b));
     $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
     if (b.dataset.tab === 'apps') loadApps();
-    if (b.dataset.tab === 'commands') loadCommands();
-    if (b.dataset.tab === 'models') { loadModels(); loadBrain(); loadImg(); }
+    if (b.dataset.tab === 'commands') { loadCommands(); loadRecepts(); }
+    if (b.dataset.tab === 'models') { loadModels(); loadBrain(); loadImg(); loadRules(); }
     if (b.dataset.tab === 'cloud') { loadBrain(); loadCloud(); }
     if (b.dataset.tab === 'profile') loadProfile();
     if (b.dataset.tab === 'chat') openChatTab();
@@ -533,7 +533,19 @@
       return d;
     }
     if (e.k === 'say') { const d = el('div', 'a-say'); renderMd(d, e.text || ''); return d; }
-    if (e.k === 'ecc') { const d = el('div', 'a-line ecc-step'); d.append(el('span', 'ecc-badge', 'ECC'), el('span', '', (e.text || '').replace(/^✅ |^🔎 /, ''))); return d; }
+    if (e.k === 'ecc') {
+      const badge = e.stage === 'security' ? '🛡' : e.stage === 'remember' ? '🧠' : e.stage === 'unread' ? '👀' : e.stage === 'checkpoint' ? '✦' : 'ECC';
+      const text = (e.text || '').replace(/^✅ |^🔎 |^🛡 |^🧠 |^👀 |^✦ /, '');
+      const d = el('div', 'a-line ecc-step'); d.append(el('span', 'ecc-badge', badge), el('span', '', text)); return d;
+    }
+    if (e.k === 'tasks') {
+      const d = el('div', 'a-tasks'); d.append(el('div', 'a-tasks-h', e.text || 'Ход работы'));
+      for (const it of (e.items || [])) {
+        const r = el('div', 'a-task' + (it.done ? ' on' : ''));
+        r.append(el('b', '', it.done ? '✓' : '·'), el('span', '', it.text || '')); d.append(r);
+      }
+      return d;
+    }
     if (e.k === 'read' || e.k === 'warn' || e.k === 'start') return el('div', 'a-line' + (e.k === 'warn' ? ' warn' : ''), ACT_ICON[e.k] + ' ' + (e.text || ''));
     const hasBody = e.k === 'write' ? !!e.preview : !!e.output;
     const d = el('details', 'a-tool ' + (e.ok === true ? 'ok' : e.ok === false ? 'bad' : ''));
@@ -807,6 +819,61 @@
     const s = await call('coder_set', turnOn); if (s) showRun(s.run);
   };
   async function loadCoderState() { const s = await call('coder_state'); if (s) showRun(s.settings.run); }
+  async function loadEcc() {
+    const s = await call('ecc_state'); if (!s) return;
+    const box = $('#eccEnabled'); if (box) box.checked = !!s.enabled;
+    const note = $('#eccNote');
+    if (note) note.textContent = (s.stages || []).map(x => x.icon + ' ' + x.title).join(' → ') + ' · одинаково для всех моделей';
+  }
+  const eccBox = $('#eccEnabled');
+  if (eccBox) eccBox.onchange = async e => {
+    const s = await call('ecc_set', e.target.checked);
+    if (s) { e.target.checked = !!s.enabled; toast('ECC-цикл: ' + (s.enabled ? 'включён' : 'выключен')); }
+  };
+  // правила проекта: пользователь редактирует их сам, Карина читает в каждом новом чате
+  async function loadRules() {
+    const r = await call('project_rules_get'); if (!r || !r.ok) return;
+    const sel = $('#rulesProject'), list = await call('project_list');
+    if (sel && list && list.ok) {
+      sel.textContent = '';
+      for (const p of (list.projects || [])) { const o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.append(o); }
+      if (r.project) sel.value = r.project;
+    }
+    let text = r.text || '';
+    if (sel && sel.value && sel.value !== r.project) { const rr = await call('project_rules_get', sel.value); if (rr && rr.ok) text = rr.text || ''; }
+    const box = $('#rulesText'); if (box) box.value = text;
+    if (sel) sel.onchange = async () => { const rr = await call('project_rules_get', sel.value); if (rr && rr.ok && $('#rulesText')) $('#rulesText').value = rr.text || ''; };
+  }
+  const rulesSave = $('#rulesSave');
+  if (rulesSave) rulesSave.onclick = async () => {
+    const r = await call('project_rules_set', ($('#rulesProject') || {}).value || '', ($('#rulesText') || {}).value || '');
+    if ($('#rulesMsg')) $('#rulesMsg').textContent = r && r.ok ? 'Сохранено' : ((r && r.error) || 'Не удалось сохранить');
+    toast(r && r.ok ? 'Правила проекта сохранены' : 'Правила не сохранены');
+  };
+  // рецепты: короткие команды в чате вместо длинных повторяемых промптов
+  async function loadRecepts() {
+    const box = $('#receptList'); if (!box) return;
+    const r = await call('recept_list'); box.textContent = '';
+    if (!r || !r.ok) { box.append(el('div', 'muted small', 'Рецепты недоступны')); return; }
+    for (const it of (r.items || [])) {
+      const row = el('div', 'item ok'), t = el('div', 't');
+      t.append(el('b', '', it.name), el('span', '', (it.desc || '') + (it.source === 'project' ? ' · свой' : '')));
+      const use = el('button', 'btn', 'В чат');
+      use.onclick = async () => {
+        const rr = await call('recept_text', r.project || '', it.name);
+        const input = $('#chText'); if (input) { input.value = (rr && rr.text) || it.name; input.focus(); }
+        toast('Рецепт ' + it.name + ' вставлен в чат');
+      };
+      row.append(t, use); box.append(row);
+    }
+  }
+  const receptForm = $('#receptForm');
+  if (receptForm) receptForm.addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target;
+    const r = await call('recept_save', ($('#rulesProject') || {}).value || '', f.name.value, f.text.value);
+    if ($('#receptMsg')) $('#receptMsg').textContent = r && r.ok ? 'Сохранено' : ((r && r.error) || 'Не удалось сохранить');
+    if (r && r.ok) { f.reset(); loadRecepts(); }
+  });
   showCode(); showRun(true);
   $('#chFolder').onclick = async () => { const r = await call('files_open_folder'); if (r && !r.ok) setStep(r.error, 5000); };
   const WEB_LABEL = { auto: '🌐 Поиск: авто', always: '🌐 Поиск: вкл', off: '🌐 Поиск: выкл' };
@@ -1862,7 +1929,7 @@
 
   async function init() {
     api = window.pywebview.api;
-    await refresh(); loadBrain(); loadAdmin(); loadProfile();
+    await refresh(); loadBrain(); loadAdmin(); loadProfile(); loadEcc(); loadRules(); loadRecepts();
     setTimeout(() => checkUpdate(false), 3000);
     setInterval(async () => { const s = await call('get_status'); if (s) renderStatus(s); loadBrain(); if ($('#tab-home').classList.contains('on') && !hvBusy) hvLoad(); }, 5000);
     hvLoad();

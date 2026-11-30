@@ -196,7 +196,7 @@ EDIT = ("Добавлю функцию.\n[[ПРАВИТЬ: input/app.py]]\n<<<<<
 
 class FakeWeb:
     def __init__(self): self.calls = []
-    def search(self, q, n=8, stop=None, providers=None):
+    def search(self, q, n=8, stop=None, providers=None, code=False):
         self.calls.append(("search", q)); return [{"url": "https://docs.example.org/sub", "title": "Как вычитать", "snippet": "используйте оператор -"}], "fake"
     def fetch_page(self, url, stop=None, allow_private=False):
         self.calls.append(("open", url)); return {"url": url, "title": "Документация", "text": "Оператор - вычитает числа. " * 20}
@@ -232,7 +232,7 @@ class PlanFlow(unittest.TestCase):
         c = svc.store.get(cid); last = c["messages"][-1]
         self.assertNotIn("code_plan", c)
         self.assertIn("def sub", (proj / "input/calc_proj/app.py").read_text("utf-8"))
-        self.assertIn("Что изменилось в файлах", last["text"]); self.assertIn("изменён `input/calc_proj/app.py` (+4 −0)", last["text"])
+        self.assertIn("Что изменилось в файлах", last["text"]); self.assertIn("изменён `input/calc_proj/app.py` (+3 −0)", last["text"])
         self.assertIn("calc_proj_изменено.zip", last["text"])
         dl = last["project"]["deliver"]
         self.assertEqual([d["name"] for d in dl], ["calc_proj_изменено.zip"])

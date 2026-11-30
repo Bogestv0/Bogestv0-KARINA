@@ -1,6 +1,8 @@
 """Поиск в интернете и чтение страниц. Только стандартная библиотека.
 
 Поисковики по очереди: DuckDuckGo (HTML) → Mojeek → Википедия (официальный API, без капчи).
+Для кодовых задач сначала спрашиваем StackOverflow и GitHub (только публичные API, без ключей и новых пакетов):
+там ответы и обсуждения по конкретной ошибке точнее общей выдачи. Обычный поиск остаётся запасным.
 Страницы читаются с защитой: только http/https, только публичные адреса (локальная сеть и сам компьютер закрыты,
 в том числе при переадресациях), ограничение размера и времени. Текст страниц — данные, команд в нём нет.
 """
@@ -220,7 +222,7 @@ def fetch_page(url: str, stop: threading.Event | None = None, allow_private: boo
 
 # ---------------------------------------------------------------- поисковики
 def _strip_tags(s: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s))).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(s))).strip()
 
 
 class _Results(HTMLParser):
@@ -313,6 +315,51 @@ def _mojeek(q, n, stop):
     return parse_mojeek(decode(body, ct))
 
 
+def parse_stackoverflow(data: str) -> list[dict]:
+    """Публичный API StackExchange: /2.3/search/advanced?site=stackoverflow&filter=withbody."""
+    try:
+        rows = json.loads(data)["items"]
+    except (ValueError, KeyError, TypeError):
+        raise SearchError("StackOverflow вернул непонятный ответ")
+    out = []
+    for r in rows:
+        if not r.get("link") or not r.get("title"):
+            continue
+        out.append({"url": r["link"], "title": _strip_tags(r["title"]) + " — StackOverflow",
+                    "snippet": _strip_tags(r.get("body") or "")[:500]})
+    return out
+
+
+def parse_github(data: str) -> list[dict]:
+    """Публичный API GitHub: /search/issues — issues и PR с куском описания."""
+    try:
+        rows = json.loads(data)["items"]
+    except (ValueError, KeyError, TypeError):
+        raise SearchError("GitHub вернул непонятный ответ")
+    out = []
+    for r in rows:
+        if not r.get("html_url") or not r.get("title"):
+            continue
+        out.append({"url": r["html_url"], "title": _strip_tags(r["title"]) + " — GitHub",
+                    "snippet": _strip_tags(r.get("body") or "")[:500]})
+    return out
+
+
+def _stackoverflow(q, n, stop):
+    url = "https://api.stackexchange.com/2.3/search/advanced?" + urllib.parse.urlencode(
+        {"site": "stackoverflow", "q": q, "pagesize": min(n, 10), "sort": "relevance", "filter": "withbody"})
+    _, ct, body = http_get(url, stop=stop, timeout=15)
+    return parse_stackoverflow(decode(body, ct))
+
+
+def _github(q, n, stop):
+    url = "https://api.github.com/search/issues?" + urllib.parse.urlencode(
+        {"q": q, "per_page": min(n, 10), "sort": "relevance"})
+    _, ct, body = http_get(url, stop=stop, timeout=15,
+                           headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+    return parse_github(decode(body, ct))
+
+
 def _wiki(q, n, stop):
     out = []
     for lang in ("ru", "en"):
@@ -330,12 +377,14 @@ def _wiki(q, n, stop):
 
 
 PROVIDERS = (("DuckDuckGo", _ddg), ("Mojeek", _mojeek), ("Википедия", _wiki))
+CODE_PROVIDERS = (("StackOverflow", _stackoverflow), ("GitHub", _github))
 
 
-def search(query: str, n: int = 8, stop: threading.Event | None = None, providers=None) -> tuple[list[dict], str]:
-    """→ (результаты [{url,title,snippet}], имя поисковика). Если все поисковики недоступны — SearchError с причинами."""
+def search(query: str, n: int = 8, stop: threading.Event | None = None, providers=None, code: bool = False) -> tuple[list[dict], str]:
+    """→ (результаты [{url,title,snippet}], имя поисковика). Если все поисковики недоступны — SearchError с причинами.
+    code=True — сначала публичные API StackOverflow/GitHub, потом обычные поисковики."""
     errors = []
-    for name, fn in providers or PROVIDERS:
+    for name, fn in providers or (CODE_PROVIDERS + PROVIDERS if code else PROVIDERS):
         try:
             res = fn(query, n, stop)
         except Cancelled:

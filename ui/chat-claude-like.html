@@ -33,9 +33,12 @@ button{cursor:pointer;background:none;border:0}
 .brand img{width:22px;height:22px;border-radius:7px;display:block}
 .brand b{font-weight:600}
 .brand small{color:var(--muted);font-weight:500;margin-left:auto;font-size:11px}
-.newchat{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 12px -6px rgba(31,119,189,.8)}
+.newchat{display:flex;align-items:center;gap:8px;width:100%;padding:10px 11px;border:1px solid transparent;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 12px -6px rgba(31,119,189,.8)}
 .newchat:hover{background:var(--accent-d)}
-.newchat span{font-size:19px;line-height:1}
+.newchat.alt{background:var(--card);color:var(--accent-d);border-color:var(--accent);box-shadow:none}
+.newchat.alt:hover{background:var(--accent-s)}
+.newchat .ic{flex:none;width:18px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+.newchat .lbl{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 .back-karina{display:block;margin:2px 4px 8px;padding:7px 10px;border-radius:9px;color:var(--accent);font-size:12.5px;text-decoration:none}
 .back-karina:hover{background:var(--accent-s)}
 .search{display:flex;align-items:center;gap:8px;margin:12px 4px 8px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--muted)}
@@ -97,12 +100,84 @@ button{cursor:pointer;background:none;border:0}
 .perm.denied{border-color:var(--bad);background:var(--bad-soft)} .perm.denied .h{color:var(--bad)}
 .note{margin-top:10px;font-size:12px;color:var(--muted);border-left:2px solid var(--accent);padding-left:10px}
 .handoff{margin:6px 0 10px 44px;font-size:12px;color:var(--accent);border-left:2px solid var(--accent);padding-left:10px}
+.act-feed{margin:2px 0 12px;display:grid;gap:5px}
+.act-line{display:flex;align-items:flex-start;gap:7px;font-size:12px;color:var(--muted);line-height:1.5}
+.act-line.ecc{color:var(--accent-d)}
+.act-badge{flex:none;padding:1px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--card);font:700 10px/1.5 "SFMono-Regular",Consolas,monospace;color:var(--accent)}
+.act-line.warn{color:var(--warn)}
+.kfiles{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.kfiles .kh{font-size:12px;color:var(--muted)}
+.kfile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.kfile .kn{flex:1;min-width:120px;color:var(--fg);font-family:"SFMono-Regular",Consolas,monospace}
+.kfile .kd{color:var(--ok);font-size:11px}
+.kfile button{padding:3px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--muted);font-size:11px;cursor:pointer}
+.kfile button:hover{border-color:var(--accent);color:var(--fg)}
+.kfile .kmsg{width:100%;color:var(--warn);font-size:11px}
+.kprev{margin:2px 0 6px;padding:8px;border:1px solid var(--line);border-radius:8px;max-height:240px;overflow:auto;white-space:pre-wrap;font:11px/1.5 "SFMono-Regular",Consolas,monospace;color:var(--muted)}
+.kprev img{max-width:100%;max-height:200px}
+.act-task{margin:3px 0 10px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:grid;gap:4px}
+.act-task .th{font-size:11px;color:var(--muted);margin-bottom:2px}
+.act-task .ti{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.5}
+.act-task .ti b{flex:none;width:16px;height:16px;border:1px solid var(--line2);border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted)}
+.act-task .ti.on{color:var(--fg)}
+.act-task .ti.on b{background:var(--green-s);border-color:var(--green);color:var(--green)}
+.kdiff{white-space:pre-wrap;overflow:auto}
+.kdiff .add{color:var(--green)}
+.kdiff .del{color:var(--bad)}
+.kdiff .hunk{color:var(--accent)}
+.top .rewind{padding:5px 10px;font-size:11.5px}
+.kfiles .kall{margin-left:auto}
 .stage-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:7px;background:var(--accent-s);color:var(--accent);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .cand{margin:8px 0;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--card)}
 .cand.best{border-color:var(--accent);background:var(--accent-s)}
 .cand b{font-weight:600}
 .cand small{display:block;margin-top:3px;color:var(--muted)}
 .cand.best small{color:var(--accent)}
+
+/* ---------- картинки: локальные модели (та же логика, что в Карине) ---------- */
+.imgintro{margin-bottom:22px}
+.imgcard{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:var(--shadow)}
+.imgcard.collapsed .ipinner{display:none}
+.iphead{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+.iphead b{font-size:13.5px}
+.iphead .sp{flex:1}
+.iphead button{padding:4px 9px;border:1px solid var(--line2);border-radius:8px;color:var(--muted);font-size:11.5px}
+.ipinner{display:grid;gap:9px}
+.ipmore{margin:1px 0}
+.iprow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.iprow label{display:grid;gap:4px;font-size:11.5px;color:var(--muted);min-width:110px}
+.iprow select,.iprow input,.iprow textarea{padding:6px 9px;border:1px solid var(--line2);border-radius:8px;background:var(--card);font-size:12.5px;color:var(--fg);outline:none}
+.iprow input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.iprow .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:auto}
+.ipbtn{padding:6px 11px;border:1px solid var(--line2);border-radius:8px;background:var(--card);font-size:11.5px;color:var(--muted)}
+.ipbtn:hover,.ipbtn.on{border-color:var(--accent);color:var(--accent-d);background:var(--accent-s)}
+.ipbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.ipbtn:disabled{opacity:.5;cursor:default}
+.iphint{font-size:11.5px;color:var(--muted);line-height:1.5}
+.ipmsg{font-size:11.5px;color:var(--muted);min-height:16px}
+.ipmsg.err{color:var(--bad)}
+.kmodels{display:grid;gap:7px;max-height:190px;overflow:auto}
+.kmodel{display:grid;gap:5px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.kmodel.on{border-color:var(--accent);background:var(--accent-s)}
+.kmodel .kt{font-size:12.5px;font-weight:600}
+.kmodel .kt span{font-weight:400;color:var(--muted);font-size:11px}
+.kmodel .kd{font-size:11px;color:var(--muted)}
+.kmodel .ka{display:flex;gap:6px;flex-wrap:wrap}
+.kmodel .ka button{padding:3px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--muted);font-size:11px}
+.kmodel .ka button.primary{border-color:var(--accent);color:var(--accent-d)}
+.kmodel .ka button.danger{border-color:var(--bad);color:var(--bad)}
+.pbar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--accent)}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-top:12px}
+.itile{border:1px solid var(--line);border-radius:11px;background:var(--card);overflow:hidden;min-height:150px}
+.itile.run{border-color:var(--accent)} .itile.fail{border-color:var(--bad)} .itile.skip{opacity:.55}
+.itile .iph{min-height:108px;display:grid;place-items:center;background:var(--code);color:var(--muted);font-size:11.5px;text-align:center;padding:8px}
+.itile .iph img{width:100%;height:100%;max-height:220px;object-fit:cover;display:block;cursor:zoom-in}
+.itile .icap{padding:6px 8px;font-size:11px;color:var(--muted);display:flex;gap:5px;justify-content:space-between;align-items:center}
+.itile .icap b{color:var(--fg);font-weight:600}
+.itile .iact{display:flex;gap:5px;padding:0 8px 7px}
+.itile .iact button{padding:3px 7px;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--muted);font-size:10.5px}
+.kstep{margin:7px 0;padding:6px 9px;border-radius:8px;background:var(--amber);color:var(--warn);font-size:11.5px;line-height:1.45}
 
 /* ---------- композер ---------- */
 .compose{flex:none;padding:6px 26px 22px}
@@ -139,13 +214,14 @@ button{cursor:pointer;background:none;border:0}
       <span>Bogestv0 <b>KARINA</b></span><small>⌄</small>
     </div>
     <a class="back-karina" href="index.html">‹ Назад в KARINA</a>
-    <button class="newchat" id="newChat"><span>＋</span> Новый чат</button>
+    <button class="newchat alt" id="newChatImg"><span class="ic">🎨</span><span class="lbl">Новый чат ( Изображения )</span></button>
+    <button class="newchat" id="newChat"><span class="ic">＋</span><span class="lbl">Новый чат ( Код )</span></button>
     <label class="search">⌕ <input id="chatSearch" placeholder="Поиск чатов"></label>
     <div class="chats">
       <div class="grp">Сегодня</div>
     </div>
     <div class="side-foot">
-      <div class="oc-chip"><i></i> code · локальный сервис</div>
+      <div class="oc-chip" id="modeChip"><i></i> code · локальный сервис</div>
     </div>
   </aside>
 
@@ -154,6 +230,8 @@ button{cursor:pointer;background:none;border:0}
       <button class="ico" id="chatsToggle" title="Чаты">☰</button>
       <h1>Новый чат</h1><span class="chev">⌄</span>
       <div class="sp"></div>
+      <div class="rel"><button class="pill" id="recipeBtn" title="Готовые инструкции /имя">⌘ Рецепты</button><div class="menu" id="recipeMenu"></div></div>
+      <button class="pill rewind" id="rewindAll" title="Вернуть проект к состоянию до задачи">↶ Откатить прогон</button>
       <div class="rel" hidden>
         <button class="pill" id="modelBtn"><span class="dot"></span> code · Big Pickle ⌄</button>
         <div class="menu" id="modelMenu">
@@ -165,6 +243,57 @@ button{cursor:pointer;background:none;border:0}
         </div>
       </div>
     </header>
+
+    <template id="imgIntroTpl">
+    <section class="imgcard">
+      <div class="iphead"><b>🎨 Генерация изображений · локальные модели</b><div class="sp"></div><button type="button" id="imgClose">Свернуть</button></div>
+      <div class="ipinner">
+        <div class="iphint">Стартовая карточка режима изображений. Настройки применяются сразу, картинки сохраняются в «Документы → Карина».</div>
+        <div class="iphint" id="kImgHw">Проверяю видеокарту и установленные модели…</div>
+        <div class="iphint" id="kImgSummary"></div>
+        <details class="ipmore">
+          <summary class="iphint" style="cursor:pointer">Настройки генерации · провайдер, мощность, ключ</summary>
+          <div class="iprow">
+            <label>Провайдер<select id="kImgProvider"><option value="auto">auto</option><option value="local">local</option><option value="pollinations">pollinations</option><option value="sd">sd</option><option value="openai">openai</option></select></label>
+            <label>Мощность<select id="kImgPower"><option value="auto">auto</option><option value="max">max</option><option value="balanced">balanced</option><option value="low">low</option><option value="cpu">cpu</option></select></label>
+            <label>Качество<select id="kImgQuality"><option value="auto">auto</option><option value="fast">fast</option><option value="normal">normal</option><option value="high">high</option></select></label>
+            <label>Видеопамять, ГБ<select id="kImgVram"><option value="0">авто</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="16">16</option><option value="24">24</option></select></label>
+            <label>Потоки CPU<input type="number" id="kImgThreads" min="0" max="64" value="0"></label>
+            <label>Выгрузка LLM<select id="kImgUnload"><option value="auto">auto</option><option value="yes">yes</option><option value="no">no</option></select></label>
+          </div>
+          <div class="iprow">
+            <label class="chk"><input type="checkbox" id="kImgDirector"> Режиссёр (несколько вариантов)</label>
+            <label class="chk"><input type="checkbox" id="kImgAsk"> Спрашивать число вариантов</label>
+            <label>Вариантов<input type="number" id="kImgVariants" min="1" max="6" value="4"></label>
+            <button type="button" class="ipbtn" id="kImgHwRefresh">Определить видеокарту</button>
+          </div>
+          <details>
+            <summary class="iphint" style="cursor:pointer">Свой сервер / ключ (как в Карине)</summary>
+            <div class="iprow">
+              <label>Адрес<input id="kImgUrl" placeholder="http://127.0.0.1:7860"></label>
+              <label>Модель<input id="kImgModel" placeholder="название модели"></label>
+              <label>Ключ<input type="password" id="kImgKey" placeholder="пусто — оставить прежний"></label>
+              <button type="button" class="ipbtn" id="kImgKeyClear">Забыть ключ</button>
+            </div>
+          </details>
+          <div class="iprow">
+            <button type="button" class="ipbtn" id="kImgTest">Пробная картинка</button>
+            <button type="button" class="ipbtn" id="kImgSave">Сохранить настройки</button>
+          </div>
+        </details>
+        <details class="ipmore" id="kModelsBox">
+          <summary class="iphint" style="cursor:pointer">Локальные модели · выбрать или скачать</summary>
+          <div class="kmodels" id="kLimgList"></div>
+        </details>
+        <div class="iprow">
+          <label style="flex:1;min-width:220px">Что нарисовать<input id="kDrawPrompt" placeholder="Например: девушка-киберпанк, неон, портрет"></label>
+          <button type="button" class="ipbtn primary" id="kDrawBtn">🎨 Нарисовать</button>
+          <button type="button" class="ipbtn" id="kDrawStop">⏹ Стоп</button>
+        </div>
+        <div class="ipmsg" id="kImgMsg"></div>
+      </div>
+    </section>
+    </template>
 
     <div class="scroll">
       <div class="thread"></div>
@@ -183,7 +312,7 @@ button{cursor:pointer;background:none;border:0}
           <button class="send" id="sendBtn" title="Отправить (Enter)">Enter</button>
         </div>
       </div>
-      <div class="hint">Код включён · ответы и поиск идут через локальный сервис KARINA</div>
+      <div class="hint" id="modeHint">Код включён · ответы и поиск идут через локальный сервис KARINA</div>
     </div>
   </div>
 </div>
@@ -199,7 +328,7 @@ button{cursor:pointer;background:none;border:0}
     if (!x || typeof x[name] !== 'function') return null;
     try { return await x[name](...args); } catch (e) { toast((e && e.message) || String(e)); return null; }
   };
-  let chCur = '', chBubble = null;
+  let chCur = '', chBubble = null, kProject = '', kCheckpoint = '', rewindArmed = false, kMode = 'code';
 
   // скрытая пилюля модели (совместимость со старым меню)
   const mb=document.getElementById('modelBtn'), menu=document.getElementById('modelMenu');
@@ -228,14 +357,38 @@ button{cursor:pointer;background:none;border:0}
   const selectChat = c => { $$('.chat').forEach(x=>x.classList.remove('on')); c.classList.add('on'); title.textContent=c.querySelector('span').textContent; };
   $$('.chat').forEach(c=>c.onclick=()=>{selectChat(c); toast('Чат: '+title.textContent);});
   $('#chatSearch').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); $$('.chat').forEach(c=>{ c.style.display=c.querySelector('span').textContent.toLowerCase().includes(q)?'':'none'; }); };
-  $('#newChat').onclick=async()=>{
+  // стартовая карточка изображений — обычное первое сообщение в чате, а не отдельная полоска над чатом
+  const addImgIntro = () => {
+    const tpl = document.getElementById('imgIntroTpl'); if (!tpl) return;
+    thread.querySelectorAll('.imgintro').forEach(n=>n.remove());
+    const d = document.createElement('div'); d.className = 'msg ai imgintro';
+    d.innerHTML = '<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>image</b> · локальный сервис</div><div class="body"></div></div>';
+    d.querySelector('.body').append(tpl.content.cloneNode(true));
+    thread.append(d);
+    bindImgIntro(); loadKImg();
+    kmsg('Выберите локальную модель или просто опишите картинку внизу');
+    scroll.scrollTop = scroll.scrollHeight;
+  };
+  const startChat = async mode => {
+    const images = mode === 'images';
     const c = await call('chat_new');
     chCur = (c && c.id) || '';
+    chBubble = null; kProject = ''; kCheckpoint = ''; rewindArmed = false;
+    kMode = images ? 'images' : 'code';
     thread.querySelectorAll('.msg').forEach(m=>m.remove());
     $$('.chat').forEach(x=>x.classList.remove('on'));
-    title.textContent = 'Новый чат';
-    $('#prompt').focus(); toast('Новый чат создан · код включён');
+    const name = images ? 'Новый чат ( Изображения )' : 'Новый чат ( Код )';
+    title.textContent = name;
+    $('#modeChip').innerHTML = '<i></i> ' + (images ? 'изображения' : 'code') + ' · локальный сервис';
+    $('#modeHint').textContent = images
+      ? 'Изображения · локальные модели KARINA · картинки сохраняются в «Документы → Карина»'
+      : 'Код включён · ответы и поиск идут через локальный сервис KARINA';
+    $('#prompt').placeholder = images ? 'Напишите, что нарисовать…' : 'Напишите code…';
+    if (images) addImgIntro();
+    $('#prompt').focus(); toast('Создан: ' + name);
   };
+  $('#newChatImg').onclick=()=>startChat('images');
+  $('#newChat').onclick=()=>startChat('code');
   $('#chatsToggle').onclick=()=>{ const s=$('.side'); s.classList.toggle('hide'); toast(s.classList.contains('hide')?'Боковая панель скрыта':'Боковая панель открыта'); };
 
   // приложить файлы (скриншот читаем как data: URL для модели со зрением)
@@ -276,7 +429,7 @@ button{cursor:pointer;background:none;border:0}
   const addBubble = (who, text) => {
     const d=document.createElement('div'); d.className='msg '+who;
     d.innerHTML = who === 'ai'
-      ? '<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>code</b> · локальный сервис</div><div class="body"><p></p></div></div>'
+      ? '<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>' + (kMode === 'images' ? 'image' : 'code') + '</b> · локальный сервис</div><div class="body"><p></p></div></div>'
       : '<div class="bubble"></div>';
     d.querySelector(who === 'ai' ? '.body p' : '.bubble').textContent = text;
     thread.append(d); scroll.scrollTop=scroll.scrollHeight; return d;
@@ -284,10 +437,11 @@ button{cursor:pointer;background:none;border:0}
   const send=async()=>{
     const text=prompt.value.trim(); if(!text){ toast('Введите сообщение'); prompt.focus(); return; }
     if (!window.pywebview || !window.pywebview.api) { toast('Откройте страницу из KARINA — нужен локальный сервис'); return; }
+    const out = kMode === 'images' && !/нарисуй|рисуй|картинк|изображен|draw|image|picture|generate/i.test(text) ? 'Нарисуй: ' + text : text;
     prompt.value=''; prompt.style.height='auto';
     addBubble('user', text);
-    chBubble = addBubble('ai', 'Думаю…');
-    const r = await call('chat_send', chCur, text, true, [], 'auto');
+    chBubble = addBubble('ai', kMode === 'images' ? 'Рисую…' : 'Думаю…');
+    const r = await call('chat_send', chCur, out, true, [], 'auto');
     if (!r) { chBubble.querySelector('p').textContent = 'Нет ответа от локального сервиса'; return; }
     if (r.ok === false) { chBubble.querySelector('p').textContent = r.error || 'Не удалось отправить'; toast(r.error || 'Не удалось отправить'); }
   };
@@ -305,6 +459,313 @@ button{cursor:pointer;background:none;border:0}
   const para = s => '<p>'+esc(s).replace(/\n/g,'<br>')+'</p>';
   const api = () => (window.pywebview && window.pywebview.api) || null;
 
+  // короткая лента ECC прямо в ответе: что нашло ревью, что проверено, что запускалось
+  const actFeeds = {};
+  const actNode = e => {
+    const d = document.createElement('div');
+    if (e.k === 'ecc') {
+      d.className = 'act-line ecc';
+      const b = document.createElement('span'); b.className = 'act-badge';
+      b.textContent = e.stage === 'security' ? '🛡' : e.stage === 'remember' ? '🧠' : e.stage === 'unread' ? '👀' : e.stage === 'checkpoint' ? '✦' : 'ECC';
+      const t = document.createElement('span'); t.textContent = (e.text || '').replace(/^✅ |^🔎 |^🛡 |^🧠 |^👀 |^✦ /, '');
+      if (e.output) t.title = e.output;
+      d.append(b, t); return d;
+    }
+    if (e.k === 'tasks') {
+      d.className = 'act-task'; d.dataset.task = '1';
+      const h = document.createElement('div'); h.className = 'th'; h.textContent = e.text || 'Ход работы'; d.append(h);
+      for (const it of (e.items || [])) {
+        const row = document.createElement('div'); row.className = 'ti' + (it.done ? ' on' : '');
+        const mark = document.createElement('b'); mark.textContent = it.done ? '✓' : '·';
+        const txt = document.createElement('span'); txt.textContent = it.text || '';
+        row.append(mark, txt); d.append(row);
+      }
+      return d;
+    }
+    if (e.k === 'warn') { d.className = 'act-line warn'; d.textContent = '⚠ ' + (e.text || ''); return d; }
+    if (e.k === 'write') { d.className = 'act-line'; d.textContent = '✏ ' + (e.text || ''); return d; }
+    if (e.k === 'run') { d.className = 'act-line'; d.textContent = '▶ ' + (e.text || ''); return d; }
+    if (e.k === 'result') { d.className = 'act-line'; d.textContent = (e.ok === false ? '✖ ' : '✔ ') + (e.text || ''); return d; }
+    return null;
+  };
+  const actStep = ev => {
+    if (!chBubble) return;
+    let feed = actFeeds[ev.id];
+    if (!feed || !feed.isConnected) {
+      const body = chBubble.querySelector('.body'); if (!body) return;
+      feed = document.createElement('div'); feed.className = 'act-feed';
+      const p = body.querySelector('p'); if (p) p.before(feed); else body.append(feed);
+      actFeeds[ev.id] = feed;
+    }
+    const node = actNode(ev.entry || {}); if (!node) return;
+    const items = feed.children;
+    if (ev.op === 'add' && node.dataset.task) {
+      const old = feed.querySelector('[data-task="1"]');
+      if (old) { old.innerHTML = node.innerHTML; scroll.scrollTop = scroll.scrollHeight; return; }
+    }
+    if (ev.op === 'update' && items[ev.index]) feed.replaceChild(node, items[ev.index]);
+    else if (ev.op === 'add') feed.append(node);
+    scroll.scrollTop = scroll.scrollHeight;
+  };
+
+  // изменённые файлы приходят вместе с ответом — показываем их прямо в чате, без отдельного окна
+  const diffNode = text => {
+    const pre = document.createElement('pre'); pre.className = 'kprev kdiff';
+    for (const ln of String(text || '').split('\n')) {
+      const s = document.createElement('span');
+      s.className = ln.startsWith('+') ? 'add' : ln.startsWith('-') ? 'del' : ln.startsWith('@@') ? 'hunk' : '';
+      s.textContent = ln + '\n'; pre.append(s);
+    }
+    return pre;
+  };
+  const rewindAll = async () => {
+    if (!kProject) { toast('Сначала дождитесь ответа по проекту'); return; }
+    if (!rewindArmed) {
+      rewindArmed = true; toast('Нажмите ещё раз, чтобы вернуть весь проект к состоянию до задачи');
+      setTimeout(() => { rewindArmed = false; }, 3500); return;
+    }
+    rewindArmed = false;
+    const r = await call('project_restore_all', kProject, kCheckpoint);
+    toast(r && r.ok ? ('Проект откачен: ' + (r.restored || 0) + ' файлов вернуто, ' + (r.removed || 0) + ' созданных удалено') : ((r && r.error) || 'Не получилось откатить'));
+  };
+  const rewindBtn = document.getElementById('rewindAll'); if (rewindBtn) rewindBtn.onclick = rewindAll;
+  const recipeBtn = document.getElementById('recipeBtn'), recipeMenu = document.getElementById('recipeMenu');
+  if (recipeBtn && recipeMenu) recipeBtn.onclick = async () => {
+    if (recipeMenu.classList.contains('open')) { recipeMenu.classList.remove('open'); return; }
+    const r = await call('recept_list', kProject);
+    recipeMenu.textContent = '';
+    if (!r || !r.ok || !(r.items || []).length) { recipeMenu.append(Object.assign(document.createElement('div'), { className: 'mrow', textContent: 'Рецептов пока нет' })); }
+    for (const it of (r && r.items) || []) {
+      const row = document.createElement('div'); row.className = 'mrow';
+      const b = document.createElement('b'); b.textContent = it.name;
+      const small = document.createElement('small'); small.textContent = (it.desc || '') + (it.source === 'project' ? ' · свой' : '');
+      const box = document.createElement('span'); box.append(b, small); row.append(box);
+      row.onclick = async () => {
+        const t = await call('recept_text', kProject, it.name);
+        prompt.value = (t && t.text) || it.name; prompt.focus(); recipeMenu.classList.remove('open');
+      };
+      recipeMenu.append(row);
+    }
+    recipeMenu.classList.add('open');
+  };
+  const attachKFiles = ev => {
+    const pr = ev.project || {}, changes = pr.changes || [], deliver = pr.deliver || [];
+    if (pr.name) kProject = pr.name;
+    if (pr.checkpoint) kCheckpoint = pr.checkpoint;
+    if (!chBubble || (!changes.length && !deliver.length)) return;
+    const body = chBubble.querySelector('.body'); if (!body || body.querySelector('.kfiles')) return;
+    const box = document.createElement('div'); box.className = 'kfiles';
+    const head = document.createElement('div'); head.className = 'kh';
+    head.textContent = '📎 Изменённые файлы' + (pr.name ? ' · ' + pr.name : '') + (pr.zip ? ' · архив: ' + pr.zip : '');
+    box.append(head);
+    if (pr.checkpoint) {
+      const all = document.createElement('button'); all.className = 'kall'; all.textContent = '↶ Откатить прогон'; all.onclick = rewindAll;
+      head.append(all);
+      const note = document.createElement('div'); note.className = 'kh'; note.textContent = '✦ Снимок до задачи сохранён в .karina/checkpoints';
+      box.append(note);
+    }
+    const rowFor = (name, extra, rel, ready) => {
+      const row = document.createElement('div'); row.className = 'kfile';
+      const show = async () => {
+        const old = row.parentElement.querySelector('.kprev[data-for="' + rel + '"]'); if (old) old.remove();
+        const d = await call('project_diff', pr.name, rel);
+        if (d && d.ok && d.text) {
+          const pv = diffNode(d.text); pv.dataset.for = rel; row.after(pv); return;
+        }
+        const r = await call('project_preview', pr.name, rel);
+        if (!r || !r.ok) { msg.textContent = r && r.error ? r.error : 'Не получилось показать файл'; return; }
+        const pv = document.createElement('div'); pv.className = 'kprev'; pv.dataset.for = rel;
+        const v = r.result || {};
+        if (v.type === 'image') { const im = document.createElement('img'); im.src = v.src || ''; pv.append(im); }
+        else { const pre = document.createElement('pre'); pre.textContent = v.text || v.html || ''; pv.append(pre); }
+        row.after(pv);
+      };
+      const n = document.createElement('span'); n.className = 'kn'; n.textContent = name; row.append(n);
+      if (extra) { const d = document.createElement('span'); d.className = 'kd'; d.textContent = extra; row.append(d); }
+      const msg = document.createElement('div'); msg.className = 'kmsg';
+      const btn = (label, act) => { const b = document.createElement('button'); b.textContent = label; b.onclick = act; row.append(b); };
+      if (!ready) {
+        btn('Открыть', async () => { const r = await call('project_open_file', pr.name, rel); msg.textContent = r && !r.ok ? r.error : ''; });
+        btn('Смотреть', show);
+        btn('Откатить', async () => {
+          const r = await call('project_restore_file', pr.name, rel);
+          msg.textContent = r && r.ok ? 'Вернула прежнюю версию' : (r && r.error ? r.error : 'Не получилось откатить');
+          const old = row.parentElement.querySelector('.kprev[data-for="' + rel + '"]'); if (old) old.remove();
+        });
+      }
+      btn('В папке', async () => { const r = await call('project_reveal_file', pr.name, rel); msg.textContent = r && !r.ok ? r.error : ''; });
+      row.append(msg); box.append(row);
+    };
+    for (const c of changes.slice(0, 30)) {
+      const extra = c.kind === 'new' ? ('новый' + (c.lines ? ' · ' + c.lines + ' стр.' : '')) : ('+' + (c.added || 0) + ' −' + (c.removed || 0));
+      rowFor(c.path, extra, c.path);
+    }
+    if (changes.length > 30) { const more = document.createElement('div'); more.className = 'kh'; more.textContent = '… и ещё ' + (changes.length - 30); box.append(more); }
+    for (const d of deliver.slice(0, 10)) rowFor('📦 ' + d.name, 'готово', d.path, true);
+    body.append(box); scroll.scrollTop = scroll.scrollHeight;
+  };
+
+  // ---- картинки: локальные модели и мощность — те же API, что использует основная Карина ----
+  const kmsg=(text,err)=>{ const m=$('#kImgMsg'); if(m){ m.textContent=text||''; m.classList.toggle('err',!!err); } };
+  const kset=(id,val,def)=>{ const e=document.getElementById(id); if(e&&val!=null) e.value=String(val); };
+  const kcheck=(id,val)=>{ const e=document.getElementById(id); if(e) e.checked=val!==false; };
+  const renderKImg=st=>{
+    if(!st) return;
+    kset('kImgProvider',st.provider||'auto'); kset('kImgUrl',st.url||''); kset('kImgModel',st.model||'');
+    $('#kImgKey').value=''; $('#kImgKeyClear').hidden=!st.has_key;
+    kcheck('kImgDirector',st.director); kcheck('kImgAsk',st.ask_count); kset('kImgVariants',st.variants||4);
+    const pw=st.power||{}, hw=st.hw||{};
+    kset('kImgPower',pw.power||'auto'); kset('kImgQuality',pw.quality||'auto');
+    kset('kImgVram',String(pw.vram_gb||0)); kset('kImgThreads',pw.threads||0); kset('kImgUnload',pw.unload_llm||'auto');
+    const hwLine=hw.detected
+      ? `Видеокарта: ${hw.gpu||'не определена'}${hw.vram_gb?' · '+hw.vram_gb+' ГБ видеопамяти':''}${hw.source==='manual'?' (указано вами)':''} · ОЗУ ${hw.ram_gb||'?'} ГБ · ядер ${hw.cpu||'?'}.`
+      : 'Видеокарту определить не удалось — укажите видеопамять вручную.';
+    $('#kImgHw').textContent=hwLine;
+    const sum=$('#kImgSummary');
+    if(sum) sum.textContent='Выбрано: '+(st.local_model||'—')+' · '+(pw.now||'—')+(pw.auto?' (авто)':'')+' · вариантов '+(st.variants||1)+'. Картинки — в «Документы → Карина».';
+    const box=$('#kLimgList'); box.textContent='';
+    for(const m of (st.local||[])){
+      const it=document.createElement('div'); it.className='kmodel'+((m.installed&&m.selected)?' on':''); it.dataset.lid=m.id;
+      const t=document.createElement('div'); t.className='kt'; t.append(document.createTextNode(m.title));
+      const tags=[]; if(m.recommended)tags.push('рекомендуется'); if(m.installed&&m.selected)tags.push('выбрана'); if(m.fit==='slow'||m.fit==='heavy')tags.push('медленно');
+      t.append(document.createTextNode(' · '+[tags.join(', '),m.size_gb+' ГБ',m.fit_label,m.eta].filter(Boolean).join(' · ')));
+      const d=document.createElement('div'); d.className='kd'; d.textContent=m.desc+' Рисует так: '+m.plan+'.';
+      const a=document.createElement('div'); a.className='ka';
+      const dl=st.dl&&st.dl.id===m.id;
+      if(dl){ const pb=document.createElement('div'); pb.className='pbar'; const i=document.createElement('i'); pb.append(i); t.after(pb);
+        const lab=document.createElement('div'); lab.className='kd'; lab.textContent='Подготовка…'; a.append(lab);
+        const x=document.createElement('button'); x.textContent='Отмена'; x.onclick=()=>call('localimg_cancel'); a.append(x);
+      } else if(m.installed){
+        if(!m.selected){ const b=document.createElement('button'); b.className='primary'; b.textContent='Выбрать'; b.onclick=async()=>renderKImg(await call('localimg_select',m.id)); a.append(b); }
+        const del=document.createElement('button'); del.className='danger'; del.textContent='Удалить'; del.onclick=async()=>{ if(confirm('Удалить модель '+m.title+' с диска?')){ await call('localimg_delete',m.id); loadKImg(); } }; a.append(del);
+      } else {
+        const b=document.createElement('button'); b.className='primary'; b.textContent='Скачать'; b.onclick=async()=>{ b.disabled=true; await call('localimg_download',m.id); loadKImg(); }; a.append(b);
+      }
+      it.append(t,d,a); box.append(it);
+    }
+  };
+  const loadKImg=async()=>{ if(!api()) return; renderKImg(await call('images_state')); };
+  const saveKImg=async()=>{
+    const st=await call('images_set', $('#kImgProvider').value, $('#kImgUrl').value, $('#kImgModel').value, $('#kImgKey').value,
+      $('#kImgDirector').checked, +$('#kImgVariants').value||4, $('#kImgAsk').checked,
+      $('#kImgPower').value, $('#kImgQuality').value, +$('#kImgVram').value||0, +$('#kImgThreads').value||0, $('#kImgUnload').value);
+    if(st) renderKImg(st); return st;
+  };
+
+  // ---- плитки вариантов: как в основной Карине, только внутри ответа KOD ----
+  const imgGrids={}, TILE={wait:'в очереди',run:'рисую…',fail:'не получилось',skip:'остановлено'};
+  const imgGrid=ev=>{
+    const key=ev.id||chCur||'current';
+    let g=imgGrids[key];
+    if(!g||!g.isConnected){
+      const row=chBubble&&chBubble.closest('.msg'); if(!row) return null;
+      const body=row.querySelector('.body'); if(!body) return null;
+      g=document.createElement('div'); g.className='igrid'; body.append(g); imgGrids[key]=g;
+    }
+    return g;
+  };
+  const variantTile=(grid,n,label)=>{
+    let t=grid.querySelector('.itile[data-n="'+n+'"]');
+    if(!t){
+      t=document.createElement('div'); t.className='itile wait'; t.dataset.n=n;
+      const ph=document.createElement('div'); ph.className='iph'; ph.textContent=TILE.wait;
+      const cap=document.createElement('div'); cap.className='icap';
+      const b=document.createElement('b'); b.textContent=n+' · '+(label||'');
+      const st=document.createElement('span'); st.className='ist'; cap.append(b,st); t.append(ph,cap); grid.append(t);
+      [...grid.children].sort((a,b)=>a.dataset.n-b.dataset.n).forEach(c=>grid.append(c));
+    }
+    return t;
+  };
+  const tileState=(t,state,text)=>{
+    t.classList.remove('wait','run','done','fail','skip'); t.classList.add(state);
+    const ph=t.querySelector('.iph'); if(ph&&state!=='done') ph.textContent=text||TILE[state]||'';
+    const st=t.querySelector('.ist'); if(st) st.textContent=state==='done'?'':(TILE[state]||'');
+  };
+  const tileDone=async(t,f)=>{
+    tileState(t,'done');
+    const old=t.querySelector('.iph'); if(old) old.remove();
+    const cap=t.querySelector('.icap'); const ph=document.createElement('div'); ph.className='iph'; t.insertBefore(ph,cap);
+    const r=await call('file_preview_full',f.name);
+    if(r&&r.ok&&r.result&&r.result.type==='image'){
+      const im=document.createElement('img'); im.src=r.result.src; im.alt=f.name; im.title='Открыть картинку';
+      im.onclick=()=>call('file_open',f.name); ph.replaceChildren(im);
+    } else ph.textContent=f.name;
+    if(!t.querySelector('.iact')){
+      const act=document.createElement('div'); act.className='iact';
+      const b1=document.createElement('button'); b1.textContent='Открыть'; b1.onclick=()=>call('file_open',f.name);
+      const b2=document.createElement('button'); b2.textContent='В папке'; b2.onclick=()=>call('file_reveal',f.name);
+      act.append(b1,b2); t.append(act);
+    }
+    scroll.scrollTop=scroll.scrollHeight;
+  };
+  const imgPlan=ev=>{ const g=imgGrid(ev); if(!g)return; for(const i of (ev.items||[])) variantTile(g,i.n,i.label); scroll.scrollTop=scroll.scrollHeight; };
+  const imgEvent=ev=>{
+    const g=imgGrid(ev); if(!g)return;
+    const t=variantTile(g,ev.n,ev.label);
+    if(ev.status==='start') tileState(t,'run','загружаю модель…');
+    else if(ev.status==='progress'){
+      tileState(t,'run','рисую… шаг '+ev.step+' из '+ev.steps);
+      const st=t.querySelector('.ist');
+      if(st) st.textContent=ev.eta?(ev.eta>=60?(Math.round(ev.eta/60)+' мин'):(ev.eta+' с')):'';
+    }
+    else if(ev.status==='fail'){ tileState(t,'fail',ev.error||''); t.title=ev.error||''; }
+    else if(ev.status==='done'&&ev.file) tileDone(t,ev.file);
+    scroll.scrollTop=scroll.scrollHeight;
+  };
+  const finishImgGrid=ev=>{
+    const g=imgGrids[ev.id||chCur||'current']; if(!g)return;
+    [...g.querySelectorAll('.itile.wait, .itile.run')].forEach(t=>tileState(t,'skip'));
+  };
+  // если плитки не дошли событиями (например, страница переоткрылась), создаём их из файлов в ответе
+  const attachImgFiles=ev=>{
+    const files=(ev.files||[]).filter(f=>f&&f.variant);
+    if(!files.length) return;
+    const g=imgGrid(ev); if(!g)return;
+    for(const f of files) tileDone(variantTile(g,f.variant,f.label),f);
+  };
+  const limgProgress=(ev,retry)=>{
+    const box=$('#kModelsBox'); if(box) box.open=true;   // прогресс загрузки модели всегда показываем
+    let row=document.querySelector('[data-lid="'+ev.id+'"]');
+    if(!row){ if(!retry) loadKImg().then(()=>limgProgress(ev,true)); return; }
+    if(!row.querySelector('.pbar')){
+      const pb=document.createElement('div'); pb.className='pbar';
+      const i=document.createElement('i'); pb.append(i); row.insertBefore(pb,row.querySelector('.ka'));
+    }
+    let lab=row.querySelector('.ka .kd');
+    if(!lab){ lab=document.createElement('div'); lab.className='kd'; row.querySelector('.ka').prepend(lab); }
+    const bar=row.querySelector('.pbar i');
+    if(ev.stage==='search'){ lab.textContent='Ищу файлы…'; return; }
+    const pct=ev.total?Math.min(100,ev.done/ev.total*100):0;
+    bar.style.width=pct.toFixed(1)+'%';
+    lab.textContent=(ev.stage==='engine'?'Движок: ':'Модель: ')+Math.round(pct)+'%'+(ev.total?' · '+Math.round(ev.done/1048576)+' из '+Math.round(ev.total/1048576)+' МБ':'');
+  };
+  const drawImage=async()=>{
+    const input=$('#kDrawPrompt'), typed=input.value.trim();
+    if(!typed){ toast('Напишите, что нарисовать'); input.focus(); return; }
+    if(!api()){ toast('Откройте страницу из KARINA — нужен локальный сервис'); return; }
+    await saveKImg();
+    const text=/нарисуй|рисуй|картинк|изображен|draw|image|picture|generate/i.test(typed)?typed:('Нарисуй: '+typed);
+    input.value='';
+    addBubble('user',typed); chBubble=addBubble('ai','Рисую…');
+    kmsg('Генерация идёт через тот же поток, что и в основной Карине');
+    const r=await call('chat_send',chCur,text,true,[],'auto');
+    if(!r){ chBubble.querySelector('p').textContent='Нет ответа от локального сервиса'; return; }
+    if(r.ok===false){ chBubble.querySelector('p').textContent=r.error||'Не удалось отправить'; toast(r.error||'Не удалось отправить'); }
+  };
+  // навешиваем обработчики на свежую стартовую карточку после её появления в чате
+  const bindImgIntro = () => {
+    const close=$('#imgClose');
+    if(close) close.onclick=()=>{ const card=$('.imgcard'); if(!card)return; card.classList.toggle('collapsed'); close.textContent=card.classList.contains('collapsed')?'Развернуть':'Свернуть'; };
+    const save=$('#kImgSave'); if(save) save.onclick=async()=>{ await saveKImg(); kmsg('Настройки сохранены — та же логика, что в основной Карине'); };
+    ['kImgPower','kImgQuality','kImgVram','kImgThreads','kImgUnload'].forEach(id=>{ const e=document.getElementById(id); if(e) e.onchange=()=>saveKImg(); });
+    const hw=$('#kImgHwRefresh'); if(hw) hw.onclick=async e=>{ e.target.disabled=true; renderKImg(await call('images_hw_refresh')); e.target.disabled=false; kmsg('Видеокарта определена заново'); };
+    const kc=$('#kImgKeyClear'); if(kc) kc.onclick=async()=>{ renderKImg(await call('images_clear_key')); kmsg('Ключ удалён'); };
+    const tst=$('#kImgTest'); if(tst) tst.onclick=async e=>{ await saveKImg(); e.target.disabled=true; kmsg('Рисую пробную картинку…'); await call('images_test'); };
+    const db=$('#kDrawBtn'); if(db) db.onclick=drawImage;
+    const dp=$('#kDrawPrompt'); if(dp) dp.onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); drawImage(); } };
+    const ds=$('#kDrawStop'); if(ds) ds.onclick=async()=>{ await call('chat_stop'); kmsg('Генерация останавливается…'); };
+  };
+
   // события из Python приходят сюда — после load_url старый app.js уже не работает
   window.karina = {
     event(ev) {
@@ -314,9 +775,32 @@ button{cursor:pointer;background:none;border:0}
       } else if (ev.type === 'chat_delta' && chBubble && (!ev.chat || ev.chat === chCur)) {
         const p = chBubble.querySelector('p');
         if (p) { p.textContent = ev.text || ''; scroll.scrollTop = scroll.scrollHeight; }
+      } else if (ev.type === 'chat_step' && chBubble && (!ev.chat || ev.chat === chCur)) {
+        const body = chBubble.querySelector('.body');
+        if (body) {
+          let s = body.querySelector('.kstep');
+          if (!s) { s = document.createElement('div'); s.className = 'kstep'; body.append(s); }
+          s.textContent = '▶ ' + (ev.text || ''); scroll.scrollTop = scroll.scrollHeight;
+        }
+      } else if (ev.type === 'chat_activity' && (!ev.chat || ev.chat === chCur)) {
+        actStep(ev);
+      } else if (ev.type === 'chat_image_plan' && chBubble && (!ev.chat || ev.chat === chCur)) {
+        imgPlan(ev);
+      } else if (ev.type === 'chat_image' && chBubble && (!ev.chat || ev.chat === chCur)) {
+        imgEvent(ev);
+      } else if (ev.type === 'limg_progress') {
+        limgProgress(ev);
+      } else if (ev.type === 'limg_done') {
+        if (ev.error && ev.error !== 'cancelled') kmsg(ev.error, true);
+        loadKImg();
+      } else if (ev.type === 'images_test') {
+        kmsg(ev.text || '', !ev.ok); $('#kImgTest').disabled = false;
       } else if (ev.type === 'chat_done' && chBubble && (!ev.chat || ev.chat === chCur)) {
         const p = chBubble.querySelector('p');
         if (p) { p.textContent = ev.text || ''; if (ev.error) p.classList.add('err'); }
+        finishImgGrid(ev);
+        attachImgFiles(ev);
+        attachKFiles(ev);
         chBubble = null; scroll.scrollTop = scroll.scrollHeight;
       }
     }
@@ -369,8 +853,10 @@ button{cursor:pointer;background:none;border:0}
     if (r.current) chCur = r.current;
   })();
 
-  // приход из «＋ Создать чат» в Karina KOD — сразу начинаем чистый чат
-  if (location.hash === '#new' || new URLSearchParams(location.search).get('new') === '1') {
+  // приход из «＋ Создать чат» в Karina KOD — сразу начинаем чистый чат в нужном режиме
+  if (location.hash === '#images') {
+    const b=document.getElementById('newChatImg'); if (b) b.click();
+  } else if (location.hash === '#new' || new URLSearchParams(location.search).get('new') === '1') {
     const b=document.getElementById('newChat'); if (b) b.click();
   }
 </script>
