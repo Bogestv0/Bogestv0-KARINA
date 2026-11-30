@@ -17,7 +17,7 @@
 from __future__ import annotations
 import datetime, difflib, os, re, shlex, shutil, subprocess, sys, threading, time, uuid, zipfile
 from pathlib import Path
-from . import archives, files as filesmod, prompts, websearch
+from . import archives, ecc as eccmod, files as filesmod, prompts, websearch
 from .engine import EngineError
 from .textutil import FEMALE
 
@@ -86,8 +86,10 @@ def _unfence(body: str) -> str:
 
 
 def parse(text: str) -> dict:
-    """→ {'say': текст без команд, 'actions': [(вид, аргумент, тело)], 'done': итог или None, 'plan': план или None}. Команды — в порядке появления.
+    """→ {'say': текст без команд, 'actions': [(вид, аргумент, тело)], 'done': итог или None, 'plan': план или None,
+    'review': ревью ECC или None, 'verify': проверка ECC или None}. Команды — в порядке появления.
     Виды: write, edit, read, find, run, search (интернет), open (страница из интернета)."""
+    text, ecc = eccmod.extract(text)
     acts: list[tuple[int, str, str, str]] = []
     clean = lambda a: (a or "").strip().strip("\"'«»`")
     for m in _WRITE.finditer(text):
@@ -109,7 +111,8 @@ def parse(text: str) -> dict:
         say = rx.sub("", say)
     say = _ANY.sub("", say)
     say = re.sub(r"\n{3,}", "\n\n", say).strip()
-    return {"say": say, "actions": [(k, a, b) for _, k, a, b in acts], "done": done, "plan": plan}
+    return {"say": say, "actions": [(k, a, b) for _, k, a, b in acts], "done": done, "plan": plan,
+            "review": ecc["review"], "verify": ecc["verify"]}
 
 
 def live_view(partial: str) -> dict:
@@ -124,6 +127,8 @@ def live_view(partial: str) -> dict:
         r = list(re.finditer(r"\[\[\s*(?:ЗАПУСТИТЬ|RUN|ЧИТАТЬ|READ|НАЙТИ|FIND|ИСКАТЬ|SEARCH|ОТКРЫТЬ|OPEN)\s*:\s*([^\]\n]{1,120})", partial, re.I))
         if r:
             doing = "▶ " + r[-1].group(1).strip()
+    if not doing:
+        doing = eccmod.stage(partial)
     return {"say": say, "doing": doing}
 
 
@@ -749,11 +754,12 @@ class Runner:
 
 
 # ---------------------------------------------------------------- подсказка для модели
-def system_prompt(can_run: bool, run_note: str = "", phase: str = "execute") -> str:
+def system_prompt(can_run: bool, run_note: str = "", phase: str = "execute", ecc: bool = True) -> str:
     if phase == "plan":
         return prompts.fill(prompts.CODER_PLAN_HEAD, female=FEMALE) + prompts.forbidden_block(prompts.FORBIDDEN_ALL, prompts.FORBIDDEN_CODER)
     run = prompts.CODER_RUN_ON if can_run else prompts.fill(prompts.CODER_RUN_OFF, note=(" (" + run_note + ")") if run_note else "")
     return (prompts.fill(prompts.CODER_HEAD, female=FEMALE, run=run) + prompts.CODER_RULES
+            + (eccmod.SYSTEM if ecc else "")
             + prompts.forbidden_block(prompts.FORBIDDEN_ALL, prompts.FORBIDDEN_CODER))
 
 
@@ -873,7 +879,8 @@ class CoderService:
 
     def settings(self) -> dict:
         c = self.cfg.get("coder", {}) or {}
-        return {"run": bool(c.get("run", True)), "max_steps": max(1, min(30, int(c.get("max_steps") or MAX_STEPS))), "plan": bool(c.get("plan", True))}
+        return {"run": bool(c.get("run", True)), "max_steps": max(1, min(30, int(c.get("max_steps") or MAX_STEPS))),
+                "plan": bool(c.get("plan", True)), "ecc": bool((self.cfg.get("ecc") or {}).get("enabled", True))}
 
     def start(self, task: str, paths: list[str], wait: bool = False, sink=None, project: str = "", context: str = "",
               phase: str = "execute", plan: str = "", variant: int = 0, web: bool = True) -> dict:
@@ -965,6 +972,7 @@ class CoderService:
         elif not st["run"]:
             run_note = "запуск выключен в настройках Кодера"
         summary, error, plan_out = "", "", ""
+        ecc_seen: dict[str, str] = {}
         stats = {"writes": 0, "runs": 0, "last_run": None, "dirty": False, "web": 0}      # last_run: код возврата последнего запуска; dirty: после него файлы менялись
         before = ws.snapshot()                                                           # «до»: с этим сравним, что именно изменила Карина
         touched: set[str] = set()
@@ -976,7 +984,7 @@ class CoderService:
             budget = self._budget(is_claude, max_tokens, backend.ctx_tokens if choice.name == "cloud" else 0)
             read_limit = max(2000, min(20_000, int(budget * 0.3)))                 # сколько символов файла отдаём за одно чтение
             msgs = [{"role": "user", "content": first_message(task, ws, copied, context, resumed, budget, plan, variant)}]
-            sysmsg = {"role": "system", "content": system_prompt(can_run, run_note, phase)}
+            sysmsg = {"role": "system", "content": system_prompt(can_run, run_note, phase, st["ecc"])}
             nudged, fixes = False, 0
             if backend.state != "ready":
                 self._say("step", "Загружаю модель в память…")
@@ -997,6 +1005,11 @@ class CoderService:
                 if self._stop.is_set():
                     break
                 p = parse(reply)
+                for entry in eccmod.activity(p.get("review"), p.get("verify")):
+                    key = entry["stage"]
+                    if key not in ecc_seen:
+                        ecc_seen[key] = entry["output"]
+                    self._say(entry["kind"], entry["text"], stage=key, output=entry["output"])
                 if p["say"] and not (planning and p["plan"]):
                     self._say("say", p["say"])
                 results: list[str] = []
@@ -1153,7 +1166,7 @@ class CoderService:
                 pass
         done = {"type": "coder_done", "phase": "execute", "project": ws.root.name, "summary": summary, "error": error, "verdict": verdict,
                 "files": files, "zip": zip_name, "changes": changes, "deliver": deliver, **self._read_stats(ws, read_paths),
-                "ok": (not error) and stats["last_run"] == 0 and not stats["dirty"]}
+                "ecc": ecc_seen, "ok": (not error) and stats["last_run"] == 0 and not stats["dirty"]}
         self.last = {"project": ws.root.name, "folder": str(ws.root), "result": done}
         sink_ = self._sink
         self._busy.release()

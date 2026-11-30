@@ -1155,6 +1155,16 @@ class Api:
         self.cfg.update({"coder": patch})
         return self.assistant.coder.settings()
 
+    # ---- ECC-цикл в Кодере (одинаков для всех моделей) ----
+    def ecc_state(self):
+        from . import ecc as eccmod
+        return {"enabled": bool((self.cfg.get("ecc") or {}).get("enabled", True)),
+                "stages": [{"id": i, "icon": ic, "title": t} for i, ic, t in eccmod.STAGES]}
+
+    def ecc_set(self, enabled: bool = True):
+        self.cfg.update({"ecc": {"enabled": bool(enabled)}})
+        return self.ecc_state()
+
     def clipboard_set(self, text: str):
         """Копирование в буфер обмена Windows из окна (надёжнее, чем navigator.clipboard в окне с file://)."""
         try:

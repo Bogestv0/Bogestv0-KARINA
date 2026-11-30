@@ -364,7 +364,7 @@ class ChatService:
                 if think[0] is not None:
                     update(think[0], say=ev.get("say", ""), doing=ev.get("doing", ""))
                 return
-            if k in ("say", "write", "read", "find", "run", "result", "warn"):
+            if k in ("say", "write", "read", "find", "run", "result", "warn", "ecc"):
                 finish_think()
             if k == "say":
                 push({"k": "say", "text": t[:1500]})
@@ -384,9 +384,11 @@ class ChatService:
                     push({"k": "run", "text": t, "ok": bool(ev.get("ok")), "output": (ev.get("output") or "")[-1500:]})
             elif k == "warn":
                 push({"k": "warn", "text": t})
+            elif k == "ecc":
+                push({"k": "ecc", "text": t, "stage": ev.get("stage", ""), "output": (ev.get("output") or "")[:1500]})
             elif k == "start":
                 push({"k": "start", "text": t})
-            if k in ("step", "start", "run"):
+            if k in ("step", "start", "run", "ecc"):
                 step(t)
 
         ctx = "\n".join(f"{'Пользователь' if m['role'] == 'user' else 'Карина'}: {m['text'][:400]}"
@@ -427,6 +429,10 @@ class ChatService:
         parts = [f"**{icon} {err or done.get('verdict', '')}**"]
         if done.get("summary"):
             parts.append(done["summary"])
+        ecc = done.get("ecc") or {}
+        if ecc:
+            marks = " · ".join(("✔" if ecc.get(k) else "—") + " " + lbl for k, lbl in (("review", "ревью"), ("verify", "проверка")))
+            parts.append("🧩 **ECC-цикл:** " + marks)
         changes = done.get("changes") or []
         if changes:                                       # список считает программа по настоящему сравнению файлов, а не модель
             parts.append("**Что изменилось в файлах:**\n" + "\n".join(self._change_line(c) for c in changes[:40]) + (f"\n• … и ещё {len(changes) - 40}" if len(changes) > 40 else ""))

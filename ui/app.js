@@ -525,7 +525,7 @@
 
   // ---------- лента действий Кодера: что сказала → что записала / запустила → что получилось ----------
   let actNodes = [], actBox = null;
-  const ACT_ICON = { write: '✏', read: '📖', find: '🔎', run: '▶', warn: '⚠', start: '📂' };
+  const ACT_ICON = { write: '✏', read: '📖', find: '🔎', run: '▶', warn: '⚠', start: '📂', ecc: '🧩' };
   function actNode(e) {
     if (e.k === 'think') {
       const d = el('div', 'a-think' + (e.live ? '' : ' done')); const h = el('div', 'th-h'); h.append(el('span', 'spin'), el('span', '', e.text || 'Думаю…')); d.append(h);
@@ -533,6 +533,7 @@
       return d;
     }
     if (e.k === 'say') { const d = el('div', 'a-say'); renderMd(d, e.text || ''); return d; }
+    if (e.k === 'ecc') { const d = el('div', 'a-line ecc-step'); d.append(el('span', 'ecc-badge', 'ECC'), el('span', '', (e.text || '').replace(/^✅ |^🔎 /, ''))); return d; }
     if (e.k === 'read' || e.k === 'warn' || e.k === 'start') return el('div', 'a-line' + (e.k === 'warn' ? ' warn' : ''), ACT_ICON[e.k] + ' ' + (e.text || ''));
     const hasBody = e.k === 'write' ? !!e.preview : !!e.output;
     const d = el('details', 'a-tool ' + (e.ok === true ? 'ok' : e.ok === false ? 'bad' : ''));
