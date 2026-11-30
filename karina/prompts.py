@@ -88,7 +88,7 @@ def join_tags(*parts) -> str:
 
 
 def unique_tags(text: str) -> str:
-    """Убирает повторяющиеся теги, сохраняя порядок («nsfw, blurry, nsfw» → «nsfw, blurry»)."""
+    """Убирает повторяющиеся теги, сохраняя порядок («lowres, blurry, lowres» → «lowres, blurry»)."""
     seen, out = set(), []
     for t in (x.strip() for x in text.split(",")):
         if t and t.lower() not in seen:
@@ -347,10 +347,6 @@ NEGATIVE = join_tags(_NEGATIVE_BASE, NEGATIVE_ALL)
 NEGATIVE_ANIME = join_tags(NEGATIVE, _NEGATIVE_ANIME_BASE, NEGATIVE_ANIME_EXTRA)
 # Для встроенных SDXL-моделей при аниме (поверх их собственного негатива, imgdirector.py):
 ANIME_EXTRA_NEG = join_tags("3d, realistic, photo, photorealistic, semi-realistic, render, doll, plastic skin, western cartoon, sketch, painterly, oil painting", NEGATIVE_ANIME_EXTRA)
-# Добавляется ко всем картинкам встроенного генератора: обычные просьбы не должны случайно давать лишнего.
-SAFE_NEG = "nsfw"
-
-
 # --- 7.4 Режиссёр картинок (imgdirector.py) ----------------------------------------------------------------------
 # Подсказки модели-режиссёру: чем силён каждый художник.
 ARTIST_HINTS = {

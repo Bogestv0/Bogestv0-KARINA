@@ -22,7 +22,15 @@ def test_image_writer_rules(monkeypatch):
 
 def test_tags_join_and_unique():
     assert prompts.join_tags("a, b", ["c", ""], None) == "a, b, c"
-    assert prompts.unique_tags("nsfw, blurry, NSFW, hands") == "nsfw, blurry, hands"
+    assert prompts.unique_tags("lowres, blurry, LOWRES, hands") == "lowres, blurry, hands"
+
+
+def test_no_adult_filter_tag_in_image_prompts():
+    assert not hasattr(prompts, "SAFE_NEG")
+    for name in ("NEGATIVE", "NEGATIVE_ANIME", "ANIME_EXTRA_NEG"):
+        assert "nsfw" not in getattr(prompts, name).lower()
+    for negative in prompts.MODEL_NEGATIVE.values():
+        assert "nsfw" not in negative.lower()
 
 
 def test_fill_keeps_json_braces_and_unknown_keys():

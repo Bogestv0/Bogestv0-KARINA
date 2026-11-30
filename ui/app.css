@@ -888,3 +888,24 @@ kbd{font:500 12px var(--f-mono);padding:4px 9px;border-radius:8px;background:var
 #tab-karina-kod .kk-t b{display:block;font:600 14px var(--f-display);color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tab-karina-kod .kk-t span{display:block;margin-top:3px}
 #tab-karina-kod .kk-item .btn{flex:none}
+
+/* Karina KOD — аккуратная шапка раздела: текст слева, кнопка справа */
+#tab-karina-kod .page-head{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;row-gap:0;align-items:start}
+#tab-karina-kod .page-head>.eyebrow,
+#tab-karina-kod .page-head>h1{grid-column:1}
+#tab-karina-kod .page-head>p{grid-column:1 / -1}
+#tab-karina-kod .page-head>h1{margin-top:4px}
+#tab-karina-kod .page-head>p{margin-top:12px;padding:12px 14px;max-width:none;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);font-size:14px;line-height:1.55}
+#tab-karina-kod .page-head>#kkNewChat{grid-column:2;grid-row:2;align-self:center;justify-self:end;min-width:0;justify-content:center;white-space:nowrap}
+#tab-karina-kod .card{padding:22px 24px}
+#tab-karina-kod .card>.eyebrow{margin-bottom:12px}
+#tab-karina-kod .kk-item{padding:13px 16px;border-radius:14px}
+#tab-karina-kod .kk-item .btn{min-height:38px;padding:8px 14px;border-radius:11px}
+@media (max-width:760px){
+  #tab-karina-kod .page-head{grid-template-columns:1fr;row-gap:12px}
+  #tab-karina-kod .page-head>.eyebrow,
+  #tab-karina-kod .page-head>h1,
+  #tab-karina-kod .page-head>p,
+  #tab-karina-kod .page-head>#kkNewChat{grid-column:1;grid-row:auto}
+  #tab-karina-kod .page-head>#kkNewChat{justify-self:start}
+}

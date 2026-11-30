@@ -91,7 +91,6 @@ VRAM_MODES = ("fast", "balanced", "low", "cpu")
 DEFAULT_VRAM = "balanced"    # fast — всё на видеокарте (быстрее всего, ~8 ГБ); balanced — веса в ОЗУ, пик ~5–6 ГБ; low — ещё и 8-бит сжатие, пик ~3–4 ГБ, но заметно дольше; cpu — только процессор
 MODE_RANK = {"fast": 0, "balanced": 1, "low": 2}        # чем больше, тем меньше видеопамяти нужно
 OOM = re.compile(r"out of memory|outofdevicememory|outofhostmemory|failed to allocate|alloc\w* fail|cannot allocate|not enough memory|vk::|vkallocate", re.I)
-SAFE_NEG = prompts.SAFE_NEG   # обычные просьбы не должны случайно давать лишнего (prompts.py)
 
 
 class Cancelled(Exception):
@@ -551,7 +550,7 @@ def generate(prompt: str, size: tuple[int, int], seed: int, model_id: str = "", 
         full = f"{m['quality']}, {base}"
     else:
         full = f"{base}, {m['quality']}"
-    neg = prompts.unique_tags(prompts.join_tags(SAFE_NEG, negative or m["negative"], prompts.extra_negative(m["id"])))   # + ваши негативы из prompts.py
+    neg = prompts.unique_tags(prompts.join_tags(negative or m["negative"], prompts.extra_negative(m["id"])))   # только негативы модели и ваши из prompts.py
     paths = model_paths(m["id"]) or {}
     out = Path(tempfile.mkdtemp(prefix="karina-sd-")) / "out.png"
     init_path = None

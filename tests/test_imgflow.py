@@ -1,6 +1,7 @@
 """Фирменный стиль и поток рисования: режим «рисую» с кнопками, подтверждение перед рисованием, цепочка «стиль → поза → проверка», правка присланных картинок, обои."""
 import io, random, sys, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent)); sys.path.insert(0, str(Path(__file__).resolve().parent))
 from karina import imgcheck, imgdirector as d, imgflow, localimg, prompts
 from test_imgdirector import PNG, StudioKit
@@ -109,6 +110,20 @@ class Style(unittest.TestCase):
         self.assertIn("--strength", cmd); self.assertEqual(cmd[cmd.index("--strength") + 1], "0.70")
         one = localimg._command(Path("/x/sd"), m, {"model": Path("/m/all.safetensors")}, "p", "n", 832, 1216, 28, 1, Path("/o.png"), "cpu", "low", 0)
         self.assertIn("-m", one); self.assertNotIn("--init-img", one)                       # одним файлом и без картинки-основы
+
+    def test_no_adult_tag_is_added_to_negative(self):
+        seen = []
+        with mock.patch.object(localimg, "pick_installed", lambda _mid: localimg.by_id("ponyxl")), \
+             mock.patch.object(localimg, "engine_ready", lambda: True), \
+             mock.patch.object(localimg, "engine_supports", lambda _m: True), \
+             mock.patch.object(localimg, "model_paths", lambda _mid: {"model": Path("/m/model.safetensors")}), \
+             mock.patch.object(localimg, "_attempts", lambda _m, _mode: [("cpu", "low")]), \
+             mock.patch.object(localimg, "find_exe", lambda _flavor: Path("/x/sd")), \
+             mock.patch.object(localimg, "_command", side_effect=lambda *a, **k: (seen.append(a[4]), ["sd"])[1]), \
+             mock.patch.object(localimg, "_run", lambda *a, **k: PNG):
+            localimg.generate("p", (512, 512), 1, model_id="ponyxl")
+        self.assertTrue(seen)
+        self.assertNotIn("nsfw", seen[0].lower())
 
     def test_local_file_is_found(self):
         tmp = Path(tempfile.mkdtemp())
