@@ -17,7 +17,7 @@
 from __future__ import annotations
 import datetime, difflib, os, re, shlex, shutil, subprocess, sys, threading, time, uuid, zipfile
 from pathlib import Path
-from . import archives, ecc as eccmod, files as filesmod, prompts, websearch
+from . import archives, ecc as eccmod, eccsec as eccsecmod, files as filesmod, prompts, websearch
 from .engine import EngineError
 from .textutil import FEMALE
 
@@ -42,13 +42,9 @@ MAX_WEB = 8                                                      # скольк�
 TRACK_BYTES = 300_000                                            # файлы такого размера и меньше сравниваются построчно (что изменилось)
 RUNNERS = {"python": "python", "python3": "python", "py": "python", "pytest": "pytest", "node": "node"}
 
-# Явно опасные обращения в коде проекта: запуск в таком случае отклоняется (страховка, не песочница)
-DANGEROUS = re.compile(
-    r"(?:\bsubprocess\b|\bos\s*\.\s*(?:system|popen|remove|unlink|rmdir|removedirs|rename|startfile|exec\w*|spawn\w*)\b|\bshutil\s*\.\s*(?:rmtree|move|copytree)\b|"
-    r"\bsocket\b|\burllib\b|\brequests\b|\bhttpx\b|\baiohttp\b|\bhttp\s*\.\s*client\b|\bftplib\b|\bsmtplib\b|\bctypes\b|\bwinreg\b|\b_winreg\b|"
-    r"\bpyautogui\b|\bkeyboard\b|\bpathlib\b[^\n]*\.\s*(?:unlink|rmdir)\b|"
-    r"child_process|\brequire\(\s*['\"](?:fs|net|http|https|child_process|os)['\"]\s*\)|\bfrom\s+['\"](?:fs|net|http|https|child_process)['\"]|"
-    r"\bfetch\s*\(|\beval\s*\(\s*(?:input|open)|\b__import__\s*\()", re.I)
+# Явно опасные обращения в коде проекта: запуск в таком случае отклоняется (страховка, не песочница).
+# Правила живут в одном месте — в eccsec — и используются и аудитом, и Runner.
+DANGEROUS = eccsecmod.DANGEROUS
 
 
 class CoderError(Exception):
@@ -664,14 +660,7 @@ class Runner:
 
     def check_code(self) -> str:
         """Страховка перед запуском: если в проекте есть явно опасные вещи — запуск отклоняется с объяснением."""
-        for rel, size in self.ws.listing():
-            if rel.startswith("input/") or rel.rpartition(".")[2].lower() not in ("py", "js", "mjs", "ts"):
-                continue
-            text = read_text(self.ws.root / rel) or ""
-            m = DANGEROUS.search(text)
-            if m:
-                return f"в «{rel}» найдено «{m.group(0).strip()[:40]}» — запуск таких программ из Карины запрещён (сеть, подпроцессы, удаление файлов, реестр). Перепишите без этого и проверяйте логику на встроенных данных."
-        return ""
+        return eccsecmod.first_blocking(self.ws)
 
     def build(self, cmdline: str) -> list[str]:
         try:
@@ -985,7 +974,7 @@ class CoderService:
             read_limit = max(2000, min(20_000, int(budget * 0.3)))                 # сколько символов файла отдаём за одно чтение
             msgs = [{"role": "user", "content": first_message(task, ws, copied, context, resumed, budget, plan, variant)}]
             sysmsg = {"role": "system", "content": system_prompt(can_run, run_note, phase, st["ecc"])}
-            nudged, fixes = False, 0
+            nudged, fixes, security_fixes = False, 0, 0
             if backend.state != "ready":
                 self._say("step", "Загружаю модель в память…")
             max_steps = max(st["max_steps"], 20) if planning else st["max_steps"]
@@ -1086,6 +1075,18 @@ class CoderService:
                         msgs.append({"role": "assistant", "content": reply.strip() or "(пусто)"})
                         msgs.append({"role": "user", "content": prompts.fill(prompts.CODER_SYNTAX_ERRORS, errors="\n".join(bad[:8]))})
                         continue
+                    if st["ecc"] and stats["writes"] and not planning:
+                        findings = eccsecmod.scan_workspace(ws, touched)
+                        sec_report = eccsecmod.report(findings)
+                        self._say("ecc", "🛡 Безопасность: " + eccsecmod.line(findings), stage="security", output=sec_report)
+                        ecc_seen["security"] = sec_report or "проверено: подозрительных мест не нашла"
+                        serious = [f for f in findings if f["severity"] == "high"]
+                        if serious and security_fixes < 2 and step < max_steps:
+                            security_fixes += 1
+                            self._say("warn", "Аудит безопасности нашёл опасные места — исправляю до завершения")
+                            msgs.append({"role": "assistant", "content": reply.strip() or "(пусто)"})
+                            msgs.append({"role": "user", "content": prompts.fill(prompts.CODER_SECURITY_ERRORS, findings=sec_report[:4000])})
+                            continue
                     summary = p["done"]
                     break
                 msgs.append({"role": "assistant", "content": reply.strip() or "(пусто)"})

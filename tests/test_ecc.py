@@ -87,8 +87,10 @@ class Loop(unittest.TestCase):
         svc = CoderService(cfg, FakeBrain(model), events.append, projects_dir=tmp / "Проекты")
         self.assertTrue(svc.start("Сделай a.py", [], wait=True)["ok"])
         done = [e for e in events if e["type"] == "coder_done"][0]
-        self.assertEqual(done["ecc"], {"review": "Всё минимально.", "verify": "python a.py: 1"})
-        self.assertEqual([e["kind"] for e in events if e.get("kind") == "ecc"], ["ecc", "ecc"])
+        self.assertEqual(done["ecc"]["review"], "Всё минимально.")
+        self.assertEqual(done["ecc"]["verify"], "python a.py: 1")
+        self.assertIn("security", done["ecc"])
+        self.assertEqual([e.get("stage") for e in events if e.get("kind") == "ecc"], ["review", "verify", "security"])
         self.assertNotIn("[[РЕВЬЮ]]", done["summary"])
         self.assertIn("ECC-цикл KARINA", model.seen[0][0]["content"])   # правила получила любая модель
 

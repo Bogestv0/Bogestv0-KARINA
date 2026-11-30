@@ -431,7 +431,7 @@ class ChatService:
             parts.append(done["summary"])
         ecc = done.get("ecc") or {}
         if ecc:
-            marks = " · ".join(("✔" if ecc.get(k) else "—") + " " + lbl for k, lbl in (("review", "ревью"), ("verify", "проверка")))
+            marks = " · ".join(("✔" if ecc.get(k) else "—") + " " + lbl for k, lbl in (("review", "ревью"), ("verify", "проверка"), ("security", "безопасность")))
             parts.append("🧩 **ECC-цикл:** " + marks)
         changes = done.get("changes") or []
         if changes:                                       # список считает программа по настоящему сравнению файлов, а не модель
