@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KARINA — чат в стиле Claude (макет)</title>
+<title>KARINA KOD</title>
 <style>
 :root{
   --bg:#eef0f6; --side:#fff; --card:#fff; --line:#dfe2ec; --line2:#dfe2ec;
@@ -96,8 +96,6 @@ button{cursor:pointer;background:none;border:0}
 .perm.done{border-color:var(--green);background:var(--green-s)} .perm.done .h{color:var(--green)}
 .perm.denied{border-color:var(--bad);background:var(--bad-soft)} .perm.denied .h{color:var(--bad)}
 .note{margin-top:10px;font-size:12px;color:var(--muted);border-left:2px solid var(--accent);padding-left:10px}
-/* демо эстафеты моделей */
-.demo-shot{margin-top:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:11px;background:var(--code);font:500 12.5px/1.5 var(--f-mono,monospace);color:var(--muted)}
 .handoff{margin:6px 0 10px 44px;font-size:12px;color:var(--accent);border-left:2px solid var(--accent);padding-left:10px}
 .stage-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:7px;background:var(--accent-s);color:var(--accent);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .cand{margin:8px 0;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--card)}
@@ -145,12 +143,6 @@ button{cursor:pointer;background:none;border:0}
     <label class="search">⌕ <input id="chatSearch" placeholder="Поиск чатов"></label>
     <div class="chats">
       <div class="grp">Сегодня</div>
-      <div class="chat on"><i></i><span>Игровая плашка острова</span><em>×</em></div>
-      <div class="chat"><i></i><span>Остров · музыка и погода</span><em>×</em></div>
-      <div class="chat"><i></i><span>Список бесплатных моделей</span><em>×</em></div>
-      <div class="grp">Вчера</div>
-      <div class="chat"><i></i><span>Оптимизация VPN</span><em>×</em></div>
-      <div class="chat"><i></i><span>Проверка сборки KARINA</span><em>×</em></div>
     </div>
     <div class="side-foot">
       <div class="oc-chip"><i></i> code · локальный сервис</div>
@@ -160,7 +152,7 @@ button{cursor:pointer;background:none;border:0}
   <div class="main">
     <header class="top">
       <button class="ico" id="chatsToggle" title="Чаты">☰</button>
-      <h1>Игровая плашка острова</h1><span class="chev">⌄</span>
+      <h1>Новый чат</h1><span class="chev">⌄</span>
       <div class="sp"></div>
       <div class="rel" hidden>
         <button class="pill" id="modelBtn"><span class="dot"></span> code · Big Pickle ⌄</button>
@@ -175,49 +167,7 @@ button{cursor:pointer;background:none;border:0}
     </header>
 
     <div class="scroll">
-      <div class="thread">
-        <div class="msg user"><div class="bubble">Переделай игровую плашку острова: FPS, CPU и RAM. Проверь, что ничего не обрезается.</div></div>
-
-        <div class="msg ai">
-          <div class="star"><img src="logo.png" alt=""></div>
-          <div>
-            <div class="who"><b>code</b> · Big Pickle (Free) · режим «Код» · разрешения: ask</div>
-            <div class="body">
-              <p>Сначала найду нужное место в файле, потом внесу правку и проверю запуск. Перед каждым действием спрошу разрешение.</p>
-              <div class="tool"><span class="tag">glob</span><b>Поиск файла</b><span>karina-work/ui/island.html · gamepill</span><span class="chev">⌄</span></div>
-              <div class="perm" data-perm="glob">
-                <div class="h"><span class="tag">glob / grep</span> code хочет найти файл</div>
-                <code>karina-work/ui/island.html · gamepill</code>
-                <div class="acts"><button class="primary">Разрешить</button><button>Всегда для поиска</button><button class="ghost">Отклонить</button></div>
-              </div>
-              <div class="perm" data-perm="edit">
-                <div class="h"><span class="tag">edit</span> code хочет изменить файл</div>
-                <code>ui/island.html → FPS · CPU% · RAM%</code>
-                <div class="acts"><button class="primary">Разрешить</button><button>Всегда для ui/island.html</button><button class="ghost">Отклонить</button></div>
-              </div>
-              <div class="perm" data-perm="shell">
-                <div class="h"><span class="tag shell">shell</span> code хочет запустить проверку</div>
-                <code>python -m py_compile karina\island.py</code>
-                <div class="acts"><button class="primary">Разрешить</button><button>Всегда для py_compile</button><button class="ghost">Отклонить</button></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="msg ai">
-          <div class="star"><img src="logo.png" alt=""></div>
-          <div>
-            <div class="who"><b>code</b> · Big Pickle (Free)</div>
-            <div class="body">
-              <p>Готово. Игровая плашка стала <code>520 px</code>, текст <code>FPS · CPU% · RAM%</code> помещается без обрезки.</p>
-              <pre><code>gamepill: 140 FPS  ·  42% CPU  ·  61% RAM
-idleWidth('game') = 520
-overflow: scrollWidth == clientWidth</code></pre>
-              <div class="note">Разрешения code: поиск, правка и запуск — выданы один раз</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div class="thread"></div>
     </div>
 
     <div class="compose">
@@ -233,7 +183,7 @@ overflow: scrollWidth == clientWidth</code></pre>
           <button class="send" id="sendBtn" title="Отправить (Enter)">Enter</button>
         </div>
       </div>
-      <div class="hint">Код включён · code работает локально · запросы не уходят в интернет</div>
+      <div class="hint">Код включён · ответы и поиск идут через локальный сервис KARINA</div>
     </div>
   </div>
 </div>
@@ -242,6 +192,14 @@ overflow: scrollWidth == clientWidth</code></pre>
   const toastEl = document.createElement('div'); toastEl.className='toast'; document.body.append(toastEl);
   let toastT;
   const toast = text => { toastEl.textContent=text; toastEl.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.classList.remove('on'),2200); };
+
+  // работаем только через локальный сервис KARINA; без него страница — просто пустой чат
+  const call = async (name, ...args) => {
+    const x = window.pywebview && window.pywebview.api;
+    if (!x || typeof x[name] !== 'function') return null;
+    try { return await x[name](...args); } catch (e) { toast((e && e.message) || String(e)); return null; }
+  };
+  let chCur = '', chBubble = null;
 
   // скрытая пилюля модели (совместимость со старым меню)
   const mb=document.getElementById('modelBtn'), menu=document.getElementById('modelMenu');
@@ -270,12 +228,13 @@ overflow: scrollWidth == clientWidth</code></pre>
   const selectChat = c => { $$('.chat').forEach(x=>x.classList.remove('on')); c.classList.add('on'); title.textContent=c.querySelector('span').textContent; };
   $$('.chat').forEach(c=>c.onclick=()=>{selectChat(c); toast('Чат: '+title.textContent);});
   $('#chatSearch').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); $$('.chat').forEach(c=>{ c.style.display=c.querySelector('span').textContent.toLowerCase().includes(q)?'':'none'; }); };
-  $('#newChat').onclick=()=>{
+  $('#newChat').onclick=async()=>{
+    const c = await call('chat_new');
+    chCur = (c && c.id) || '';
     thread.querySelectorAll('.msg').forEach(m=>m.remove());
-    const c=document.createElement('div'); c.className='chat on';
-    c.innerHTML='<i></i><span>Новый чат</span><em>×</em>';
-    list.insertBefore(c, list.querySelector('.grp'));
-    selectChat(c); $('#prompt').focus(); toast('Новый чат создан · код включён');
+    $$('.chat').forEach(x=>x.classList.remove('on'));
+    title.textContent = 'Новый чат';
+    $('#prompt').focus(); toast('Новый чат создан · код включён');
   };
   $('#chatsToggle').onclick=()=>{ const s=$('.side'); s.classList.toggle('hide'); toast(s.classList.contains('hide')?'Боковая панель скрыта':'Боковая панель открыта'); };
 
@@ -312,18 +271,25 @@ overflow: scrollWidth == clientWidth</code></pre>
   const permBtn=$('#permBtn'); const perms=['ask','always','never']; let permIdx=0;
   permBtn.onclick=()=>{ permIdx=(permIdx+1)%3; permBtn.textContent='⚙ Разрешения: '+perms[permIdx]; toast('Разрешения: '+perms[permIdx]); };
 
-  // отправка сообщения
+  // отправка сообщения — только реальный вызов KARINA, без заготовленных ответов
   const prompt=$('#prompt'), sendBtn=$('#sendBtn');
-  const send=()=>{
+  const addBubble = (who, text) => {
+    const d=document.createElement('div'); d.className='msg '+who;
+    d.innerHTML = who === 'ai'
+      ? '<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>code</b> · локальный сервис</div><div class="body"><p></p></div></div>'
+      : '<div class="bubble"></div>';
+    d.querySelector(who === 'ai' ? '.body p' : '.bubble').textContent = text;
+    thread.append(d); scroll.scrollTop=scroll.scrollHeight; return d;
+  };
+  const send=async()=>{
     const text=prompt.value.trim(); if(!text){ toast('Введите сообщение'); prompt.focus(); return; }
-    toast('Отправлено в code · код включён');
-    const user=document.createElement('div'); user.className='msg user';
-    const bub=document.createElement('div'); bub.className='bubble'; bub.textContent=text; user.append(bub); thread.append(user);
-    prompt.value=''; prompt.style.height='auto'; scroll.scrollTop=scroll.scrollHeight;
-    const ai=document.createElement('div'); ai.className='msg ai';
-    ai.innerHTML='<div class="star"><img src="logo.png" alt=""></div><div><div class="who"><b>code</b> · код включён</div><div class="body"><p>Правка готовится…</p></div></div>';
-    thread.append(ai); scroll.scrollTop=scroll.scrollHeight;
-    setTimeout(()=>{ const p=ai.querySelector('.body p'); if(p) p.textContent='Принял задачу. Код включён, проверка после правки '+(checkBtn.classList.contains('on')?'включена':'выключена')+'. Разрешения: '+perms[permIdx]+'.'; scroll.scrollTop=scroll.scrollHeight; }, 500);
+    if (!window.pywebview || !window.pywebview.api) { toast('Откройте страницу из KARINA — нужен локальный сервис'); return; }
+    prompt.value=''; prompt.style.height='auto';
+    addBubble('user', text);
+    chBubble = addBubble('ai', 'Думаю…');
+    const r = await call('chat_send', chCur, text, true, [], 'auto');
+    if (!r) { chBubble.querySelector('p').textContent = 'Нет ответа от локального сервиса'; return; }
+    if (r.ok === false) { chBubble.querySelector('p').textContent = r.error || 'Не удалось отправить'; toast(r.error || 'Не удалось отправить'); }
   };
   sendBtn.onclick=send;
   prompt.onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } };
@@ -338,6 +304,23 @@ overflow: scrollWidth == clientWidth</code></pre>
   const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const para = s => '<p>'+esc(s).replace(/\n/g,'<br>')+'</p>';
   const api = () => (window.pywebview && window.pywebview.api) || null;
+
+  // события из Python приходят сюда — после load_url старый app.js уже не работает
+  window.karina = {
+    event(ev) {
+      if (ev.type === 'chat_start') {
+        chCur = ev.chat || chCur;
+        if (ev.title) title.textContent = ev.title;
+      } else if (ev.type === 'chat_delta' && chBubble && (!ev.chat || ev.chat === chCur)) {
+        const p = chBubble.querySelector('p');
+        if (p) { p.textContent = ev.text || ''; scroll.scrollTop = scroll.scrollHeight; }
+      } else if (ev.type === 'chat_done' && chBubble && (!ev.chat || ev.chat === chCur)) {
+        const p = chBubble.querySelector('p');
+        if (p) { p.textContent = ev.text || ''; if (ev.error) p.classList.add('err'); }
+        chBubble = null; scroll.scrollTop = scroll.scrollHeight;
+      }
+    }
+  };
 
   // реальный вызов бэкенда, если страница открыта inside KARINA
   const relayReal = async (text, image) => {
@@ -362,31 +345,29 @@ overflow: scrollWidth == clientWidth</code></pre>
     return true;
   };
 
-  // демонстрационный сценарий, когда локального сервера нет (открыто в браузере)
-  const relayDemo = () => {
-    toast('Эстафета (демо): зрение → кодер → проверка');
-    const u=document.createElement('div'); u.className='msg user';
-    u.innerHTML='<div class="bubble">Вот скриншот. Исправь плашку, ничего не должно обрезаться.<div class="demo-shot">📷 Скриншот · плашка 600 px · FPS / CPU% / RAM% / GPU / t°</div></div>';
-    thread.append(u); scroll.scrollTop=scroll.scrollHeight;
-    setTimeout(()=>{
-      handoff('↳ скриншот передан модели со зрением');
-      aiMsg('Nemotron 3.5 Super VL · зрение', '<span class="stage-tag">Анализ</span><p>Вижу проблему: плашка 600 px обрезает <code>RAM%</code>, лишние <code>GPU</code> и <code>t°</code> не помещаются. Нужно убрать лишнее и сузить до 520 px.</p>');
-    },450);
-    setTimeout(()=>{
-      handoff('↳ разбор передан двум кодерам');
-      aiMsg('Flint 40B + MiMo V2.6 Flash · код', '<span class="stage-tag">Правка</span><div class="cand best"><b>Flint 40B</b><small>нашёл обрезку RAM и убрал GPU/t° · 0.9 s · выбран</small></div><div class="cand"><b>MiMo V2.6 Flash</b><small>быстрее (0.4 s), но не заметил обрезку RAM</small></div>');
-    },1100);
-    setTimeout(()=>{
-      handoff('↳ лучший результат отправлен на проверку');
-      aiMsg('Big Pickle · проверка', '<span class="stage-tag">Проверка</span><p>Берём правку <b>Flint 40B</b> как более эффективную: <code>WIDTH_MAX = 520</code>, только <code>FPS · CPU% · RAM%</code>. Проверка: <code>scrollWidth == clientWidth</code> — обрезки нет.</p><div class="note">Демо завершено: зрение → кодер → проверка</div>');
-    },1800);
-  };
   $('#relayBtn').onclick=async()=>{
     const text=prompt.value.trim(), image=attachedImage;
     if(await relayReal(text,image)) return;
-    relayDemo();
+    toast('Эстафета недоступна: откройте страницу из KARINA с запущенным локальным сервисом');
   };
   prompt.oninput=()=>{ prompt.style.height='auto'; prompt.style.height=Math.min(prompt.scrollHeight,160)+'px'; };
+
+  // настоящие чаты из хранилища KARINA
+  (async () => {
+    if (!api()) return;
+    const r = await call('chat_list');
+    if (!r || !r.chats) return;
+    list.textContent = '';
+    const g = document.createElement('div'); g.className = 'grp'; g.textContent = 'Сегодня'; list.append(g);
+    r.chats.forEach(c => {
+      const d = document.createElement('div'); d.className = 'chat';
+      d.innerHTML = '<i></i><span></span><em>×</em>';
+      d.querySelector('span').textContent = c.title || 'Новый чат';
+      d.onclick = () => { chCur = c.id; title.textContent = c.title || 'Новый чат'; selectChat(d); toast('Чат: ' + c.title); };
+      list.append(d);
+    });
+    if (r.current) chCur = r.current;
+  })();
 
   // приход из «＋ Создать чат» в Karina KOD — сразу начинаем чистый чат
   if (location.hash === '#new' || new URLSearchParams(location.search).get('new') === '1') {
