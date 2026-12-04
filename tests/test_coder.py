@@ -210,3 +210,41 @@ class EditBlocks(unittest.TestCase):
         self.assertEqual(c("✖ Отмена", 2), ("cancel", 0)); self.assertEqual(c("✏️ Изменить план", 2), ("edit_ask", 0))
         self.assertEqual(c("только без классов", 2), ("feedback", 0))
         self.assertEqual(coder.plan_variants("Варианты:\n1. a\n2. b\nЧто изменю: x"), 2)
+
+
+class Guards(unittest.TestCase):
+    """Разбиение _run на шаги не должно ломать освобождение занятости и итог прогона."""
+
+    def test_plan_finishes_and_releases_busy(self):
+        svc, model, ev, _ = make(["[[ПЛАН]]\n1. Прочитать файл\n[[/ПЛАН]]"])
+        r = svc.start("изучи задачу", [], wait=True, phase="plan")
+        self.assertTrue(r["ok"])
+        done = [e for e in ev if e["type"] == "coder_done"][0]
+        self.assertEqual(done["phase"], "plan")
+        self.assertIn("Прочитать файл", done["plan"])
+        self.assertTrue(done["ok"])
+        self.assertFalse(svc.busy)
+
+    def test_brain_error_is_reported_and_releases_busy(self):
+        svc, model, ev, _ = make([])
+
+        def boom(*a, **kw):
+            raise RuntimeError("сбой модели")
+
+        model.chat = boom
+        svc.start("задача", [], wait=True)
+        done = [e for e in ev if e["type"] == "coder_done"][0]
+        self.assertFalse(done["ok"])
+        self.assertIn("RuntimeError: сбой модели", done["error"])
+        self.assertFalse(svc.busy)
+
+    def test_syntax_error_gets_one_more_step(self):
+        svc, model, ev, _ = make([
+            "[[ЗАПИСАТЬ: a.py]]\ndef f(:\n[[/ЗАПИСАТЬ]]\n[[ГОТОВО]]почти[[/ГОТОВО]]",
+            "[[ЗАПИСАТЬ: a.py]]\ndef f():\n    return 1\n[[/ЗАПИСАТЬ]]\n[[ГОТОВО]]исправила[[/ГОТОВО]]",
+        ])
+        svc.start("сделай функцию", [], wait=True)
+        done = [e for e in ev if e["type"] == "coder_done"][0]
+        self.assertEqual(len(model.seen), 2)
+        self.assertEqual(done["summary"], "исправила")
+        self.assertIn("Синтаксис проверен", done["verdict"])
