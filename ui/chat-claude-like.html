@@ -842,7 +842,13 @@ button{cursor:pointer;background:none;border:0}
   prompt.oninput=()=>{ prompt.style.height='auto'; prompt.style.height=Math.min(prompt.scrollHeight,160)+'px'; };
 
   // настоящие чаты из хранилища KARINA
+  const waitApi = () => new Promise(resolve => {
+    if (api()) return resolve(true);
+    window.addEventListener('pywebviewready', () => resolve(!!api()), { once: true });
+    setTimeout(() => resolve(!!api()), 1500);
+  });
   (async () => {
+    await waitApi();
     if (!api()) return;
     const r = await call('chat_list');
     if (!r || !r.chats) return;

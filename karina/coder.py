@@ -1077,17 +1077,38 @@ class CoderService:
              phase: str = "execute", plan: str = "", variant: int = 0, web: bool = True):
         if not self._busy.acquire(blocking=False):
             return
-        run = self._begin_run(task, ws, copied, warns, choice, sink, resumed, context, phase, plan, variant, web)
+        run = None
         try:
-            self._run_steps(run)
-        except EngineError as e:
-            run.error = str(e)
+            run = self._begin_run(task, ws, copied, warns, choice, sink, resumed, context, phase, plan, variant, web)
+            try:
+                self._run_steps(run)
+            except EngineError as e:
+                run.error = str(e)
+            except Exception as e:
+                run.error = f"{e.__class__.__name__}: {e}"
+            if self._stop.is_set():
+                run.summary = (run.summary + "\n\n*(остановлено)*").strip()
+                run.plan_out = ""
+            self._finish_run(run)
         except Exception as e:
-            run.error = f"{e.__class__.__name__}: {e}"
-        if self._stop.is_set():
-            run.summary = (run.summary + "\n\n*(остановлено)*").strip()
-            run.plan_out = ""
-        self._finish_run(run)
+            # _begin_run/_finish_run не должны ронять поток: иначе _busy останется захваченным.
+            if run is None:
+                err = f"{e.__class__.__name__}: {e}"
+                done = {"type": "coder_done", "phase": phase, "project": ws.root.name, "summary": "",
+                        "error": err, "verdict": err, "files": [], "zip": "", "changes": [],
+                        "deliver": [], "checkpoint": "", "tasks": [], "ok": False}
+                self.last = {"project": ws.root.name, "folder": str(ws.root), "result": done}
+                sink_ = sink or self.emit
+                try:
+                    self._busy.release()
+                finally:
+                    sink_(done)
+            else:
+                try:
+                    self._busy.release()
+                except RuntimeError:
+                    pass
+                raise
 
     # ---- один прогон: модель → действия → проверки ----
     def _run_steps(self, run) -> None:
@@ -1446,7 +1467,14 @@ class CoderService:
             if self.project_dir(d.name) is None:
                 continue
             try:
-                stats = [p.stat() for p in d.rglob("*") if p.is_file()]
+                # не заглядываем в .git/node_modules/venv: иначе список проектов может
+                # сканировать десятки тысяч файлов и подвешивать вкладку KOD и старт.
+                stats = []
+                for p in d.rglob("*"):
+                    if p.is_file() and not (set(p.relative_to(d).parts) & SKIP_DIRS):
+                        stats.append(p.stat())
+                        if len(stats) >= 5000:
+                            break
                 ts = max((s.st_mtime for s in stats), default=d.stat().st_mtime)
             except OSError:
                 stats, ts = [], 0

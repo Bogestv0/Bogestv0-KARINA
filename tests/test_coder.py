@@ -238,6 +238,33 @@ class Guards(unittest.TestCase):
         self.assertIn("RuntimeError: сбой модели", done["error"])
         self.assertFalse(svc.busy)
 
+    def test_begin_run_error_releases_busy(self):
+        svc, model, ev, _ = make([])
+
+        def boom(*a, **kw):
+            raise OSError("нет доступа к снимку")
+
+        svc._begin_run = boom
+        r = svc.start("задача", [], wait=True)
+        self.assertTrue(r["ok"])
+        done = [e for e in ev if e["type"] == "coder_done"][0]
+        self.assertFalse(done["ok"])
+        self.assertIn("OSError: нет доступа к снимку", done["error"])
+        self.assertFalse(svc.busy)
+
+    def test_list_projects_skips_heavy_dirs(self):
+        svc, _, _, _ = make([])
+        svc.base.mkdir(parents=True, exist_ok=True)
+        proj = svc.base / "p1"
+        (proj / ".git").mkdir(parents=True)
+        (proj / "node_modules").mkdir()
+        (proj / "a.py").write_text("print(1)\n", "utf-8")
+        (proj / ".git" / "objects").write_text("x" * 100, "utf-8")
+        (proj / "node_modules" / "index.js").write_text("x" * 100, "utf-8")
+        items = svc.list_projects()
+        self.assertEqual([p["name"] for p in items], ["p1"])
+        self.assertEqual(items[0]["files"], 1)
+
     def test_syntax_error_gets_one_more_step(self):
         svc, model, ev, _ = make([
             "[[ЗАПИСАТЬ: a.py]]\ndef f(:\n[[/ЗАПИСАТЬ]]\n[[ГОТОВО]]почти[[/ГОТОВО]]",
