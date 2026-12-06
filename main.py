@@ -293,12 +293,9 @@ def run_gui(cfg):
                     holder["w"].events.loaded.wait(20)
                 except Exception:
                     time.sleep(2)
-                # остров появляется, только когда Карина полностью загрузилась (модель распознавания готова): раньше он плохо работал
-                t0 = time.time()
-                while time.time() - t0 < 900 and not api.quitting:
-                    if assistant.stt.model is not None and assistant.state != "loading":
-                        break
-                    time.sleep(1)
+                # остров не ждёт загрузки распознавания речи: на слабых машинах и при проверке
+                # модели это десятки секунд, а при автозапуске остров — единственное видимое окно.
+                # Он сам покажет состояние «просыпаюсь» и станет доступен сразу после загрузки окна.
                 time.sleep(0.5)
                 if api.quitting:
                     return
